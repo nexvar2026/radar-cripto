@@ -88,11 +88,12 @@ details.pick{position:relative}details.pick summary{list-style:none;min-height:3
 <div><label>Perfil de risco</label><div class="seg" id="prof"><button data-v="cons">Conservador</button><button data-v="mod">Moderado</button><button data-v="agr">Agressivo</button></div></div>
 <div><label>Horizonte</label><div class="seg" id="hor"><button data-v="7">7 dias</button><button data-v="30">30 dias</button><button data-v="90">90 dias</button></div></div>
 <div><label>Mercados</label><details class="pick" id="pick"><summary><span id="pickN">6 moedas</span><span class="dim">▾</span></summary><div class="pop"><input id="cs" placeholder="Procurar outra moeda na Binance (ex.: PEPE)" autocomplete="off" aria-label="Procurar moeda"><div id="csr" class="csr"></div><div id="chips" class="chipl"></div></div></details></div>
+<div class="pnl" id="pnl" hidden></div>
 </div></div>
 
 <style>
 .sum{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:2px 0 12px}
-.hrow{display:flex;align-items:flex-start;gap:20px;flex-wrap:wrap}.hl{flex:0 1 auto}.pnl{flex:1 1 260px;text-align:center;line-height:1;margin-top:-4px}.pnl span{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}.pnl b{font-family:'IBM Plex Mono',monospace;font-size:clamp(28px,3.2vw,40px);font-weight:600;letter-spacing:-.02em}.pnl em{font-style:normal;font-family:'IBM Plex Mono',monospace;font-size:17px;margin-left:10px}@media(max-width:600px){.pnl{text-align:left}}
+.hrow{display:flex;align-items:flex-start;gap:20px;flex-wrap:wrap}.hl{flex:0 1 auto}.pnl{flex:1 1 240px;text-align:center;line-height:1;align-self:center}.pnl span{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}.pnl b{font-family:'IBM Plex Mono',monospace;font-size:clamp(28px,3.2vw,40px);font-weight:600;letter-spacing:-.02em}.pnl em{font-style:normal;font-family:'IBM Plex Mono',monospace;font-size:17px;margin-left:10px}@media(max-width:600px){.pnl{text-align:left}}
 .sum h1{font-size:clamp(19px,2.1vw,26px);letter-spacing:-.015em}
 .kp{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--ln);border-radius:8px;background:var(--p1);overflow:hidden}@media(max-width:900px){.kp{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:560px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kp div{padding:8px 16px;border-right:1px solid var(--ln)}.kp div:last-child{border-right:0}.kp span{display:block;font-size:12px;color:var(--mut)}.kp b{font-size:16px;font-weight:500}
@@ -100,7 +101,7 @@ details.pick{position:relative}details.pick summary{list-style:none;min-height:3
 .leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut);margin-top:6px}.leg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
 </style>
 <div class="wrap"><div class="sum">
-<div><div class="hrow"><div class="hl"><p class="mut" id="regime" style="margin:0 0 6px;font-size:13px">A analisar o mercado…</p><h1 id="headline">A preparar o teu plano de trading</h1></div><div class="pnl" id="pnl" hidden></div></div><div class="alloc" id="alloc"></div><div class="leg" id="leg"></div></div>
+<div><div class="hrow"><div class="hl"><p class="mut" id="regime" style="margin:0 0 6px;font-size:13px">A analisar o mercado…</p><h1 id="headline">A preparar o teu plano de trading</h1></div></div><div class="alloc" id="alloc"></div><div class="leg" id="leg"></div></div>
 <div class="kp" id="kpis"></div>
 </div></div>
 
