@@ -69,7 +69,7 @@ table{border-collapse:collapse;width:100%}th,td{padding:8px 12px;text-align:righ
 
 <style>
 .tape{border-bottom:1px solid var(--ln);background:var(--p1);overflow:hidden;white-space:nowrap;height:36px;display:flex;align-items:center}
-.tape-in{display:inline-flex;gap:28px;padding-left:20px;animation:tape 60s linear infinite}.tape:hover .tape-in{animation-play-state:paused}
+.tape-in{display:inline-flex;gap:28px;padding-left:20px;will-change:transform}
 .tape-in>*,.tk>*{flex:none}.tkl b{color:var(--acc);font-size:12px;font-weight:600;padding:2px 8px;border:1px solid rgba(91,140,255,.4);border-radius:4px}.tk{display:inline-flex;gap:8px;align-items:baseline;font-size:13px;cursor:pointer;padding:2px 4px;border-radius:4px}.tk b{font-weight:600}
 </style>
 <div class="tape" aria-label="Cotações"><div class="tape-in" id="tape"></div></div>
@@ -103,7 +103,7 @@ details.pick{position:relative}details.pick summary{list-style:none;min-height:3
 <div class="pnl" id="pnl" hidden></div>
 </div>
 <div class="wrap"><div class="sum">
-<div><div class="alloc" id="alloc"></div><div class="leg" id="leg"></div></div>
+<div><div class="alloc" id="alloc"></div></div>
 <div class="kp" id="kpis"></div>
 </div></div>
 
@@ -518,7 +518,7 @@ details.cfg summary{cursor:pointer;font-size:14px;font-weight:600;min-height:30p
 .nbar{position:fixed;left:0;right:0;bottom:0;z-index:5;height:44px;display:flex;align-items:center;background:rgba(16,20,27,.97);border-top:1px solid var(--ln2);backdrop-filter:blur(8px)}
 .nlab{flex:none;display:flex;align-items:center;gap:8px;height:100%;padding:0 14px;font-size:13px;font-weight:600;border-right:1px solid var(--ln)}.nlab i{width:6px;height:6px;border-radius:50%;background:var(--acc)}
 .nscroll{flex:1;overflow:hidden;white-space:nowrap;height:100%;display:flex;align-items:center}
-.nin{display:inline-flex;animation:tape 90s linear infinite}.nscroll:hover .nin{animation-play-state:paused}.nin>*{flex:none}
+.nin{display:inline-flex;will-change:transform}.nin>*{flex:none}
 .nin a{color:#c6ccd6;text-decoration:none;font-size:13px;padding:0 22px;border-right:1px solid var(--ln)}.nin a:hover{color:var(--ink);text-decoration:underline}.nin a span{color:var(--dim);margin-left:8px}
 .nbtn{flex:none;display:flex;align-items:center;height:100%;padding:0 16px;font-size:13px;font-weight:500;color:var(--ink);text-decoration:none;border-left:1px solid var(--ln);background:var(--p2)}.nbtn:hover{background:var(--p3)}
 .toast{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);background:var(--p3);border:1px solid var(--ln2);color:var(--ink);padding:10px 14px;border-radius:8px;display:none;gap:12px;align-items:center;z-index:9;max-width:92vw;font-size:14px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
@@ -707,10 +707,9 @@ function renderSummary(){
   $('#kpis').innerHTML=[['Capital',money(cap)],['Já investido',money(held)],['Disponível',money(avail)],['Investir agora',money(inv)],['Fica em reserva',money(res)],['Risco máximo',`<span class="dn">−${money(loss)}</span>`],['Ganho no alvo 1',`<span class="up">+${money(g1)}</span>`]].map(([s,b])=>`<div><span>${s}</span><b class="n">${b}</b></div>`).join('');
   const hs=Object.entries(PL.byHeld).map(([c,v])=>({c,v,k:'h'})),ps=rows.filter(r=>r.val>0).map(r=>({c:r.id,v:r.val,k:'p'})),base=Math.max(cap,held+inv)||1;
   const CI='#16c784',CS='#5b8cff',sep='box-shadow:inset -2px 0 0 #10141b';
-  const lbl=(x,w)=>w>9?`${esc(sym(x.c))} ${esc(money(x.v))}`:w>3.5?esc(sym(x.c)):'';
-  $('#alloc').innerHTML=hs.map(x=>{const w=x.v/base*100;return`<i title="${esc(sym(x.c))}: já investido ${esc(money(x.v))}" style="width:${w}%;background:${CI};${sep};color:#05261a">${lbl(x,w)}</i>`}).join('')+ps.map(x=>{const w=x.v/base*100;return`<i title="${esc(sym(x.c))}: comprar ${esc(money(x.v))}" style="width:${w}%;background:${CS};${sep}">${w>9?'Comprar ':''}${lbl(x,w)}</i>`}).join('')+(res>0?`<i title="Reserva ${esc(money(res))}" style="width:${res/base*100}%;background:#3a4456;color:var(--mut)">${res/base*100>9?'Reserva':''}</i>`:'');
+  const AW=($('#alloc').clientWidth||800)/100,lbl=(x,w,pre)=>{const px=w*AW,a=esc(sym(x.c)),m=esc(money(x.v));return px>150&&pre?`${pre} ${a} ${m}`:px>95?`${a} ${m}`:px>38?a:''};
+  $('#alloc').innerHTML=hs.map(x=>{const w=x.v/base*100;return`<i title="${esc(sym(x.c))}: já investido ${esc(money(x.v))}" style="width:${w}%;background:${CI};${sep};color:#05261a">${lbl(x,w)}</i>`}).join('')+ps.map(x=>{const w=x.v/base*100;return`<i title="${esc(sym(x.c))}: comprar ${esc(money(x.v))}" style="width:${w}%;background:${CS};${sep}">${lbl(x,w,'Comprar')}</i>`}).join('')+(res>0?`<i title="Reserva ${esc(money(res))}" style="width:${res/base*100}%;background:#3a4456;color:var(--mut)">${res/base*100*AW>70?'Reserva':''}</i>`:'');
   const grp=(lab,c,arr)=>`<span style="color:var(--ink);font-weight:600"><i style="background:${c}"></i>${lab}</span>${arr.length?arr.map(x=>`<span>${esc(sym(x.c))} <span class="n">${money(x.v)}</span></span>`).join(''):'<span>nada</span>'}`;
-  $('#leg').innerHTML=grp('Já investido:',CI,hs)+'<span style="width:12px"></span>'+grp('Sugerido agora (ainda não comprado):',CS,ps)+`<span style="width:12px"></span><span><i style="background:#3a4456"></i>Reserva <span class="n">${money(res)}</span></span>`;
   $('#planNote').textContent=`Disponível ${money(avail)} de ${money(cap)}${held?` (${money(held)} já investidos nas tuas posições)`:''} · ${PROF[S.profile].name} · só entram mercados com sinal ≥ ${PL.thr}${regime.k==='down'?' (reforçado em mercado de queda)':''} · risco ${(PROF[S.profile].risk*100).toLocaleString('pt-PT')} % por operação · máx. ${PROF[S.profile].per*100} % por moeda e ${PROF[S.profile].tot*100} % investido`;
 }
 function spark(arr,c){if(!arr||arr.length<2)return'';const mn=Math.min(...arr),mx=Math.max(...arr),w=200,h=18;const pts=arr.map((v,i)=>`${(i/(arr.length-1)*w).toFixed(1)},${(h-2-(v-mn)/((mx-mn)||1)*(h-4)).toFixed(1)}`).join(' ');return`<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg>`}
@@ -805,8 +804,8 @@ async function allFeeds(){if(FEEDCACHE&&Date.now()-feedAt<5e5)return FEEDCACHE;c
   if(!a.length)throw new Error('sem notícias');const seen=new Set();a=a.filter(x=>x.title&&/^https:\/\//.test(x.url||'')&&!seen.has(x.title.toLowerCase())&&seen.add(x.title.toLowerCase())).sort((x,y)=>y.postedAt-x.postedAt);FEEDCACHE=a;feedAt=Date.now();return a}
 async function fetchNews(coin){const a=await allFeeds();if(!coin)return a.slice(0,30);const kw=KW[coin]||[sym(coin).toLowerCase()];const re=new RegExp('\\b('+kw.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\\b','i');return a.filter(x=>re.test(x.title)).slice(0,30)}
 async function loadGlobalNews(){try{NEWS=await fetchNews('');newsErr=null}catch(e){newsErr='Não foi possível carregar as notícias neste momento. Volto a tentar daqui a 10 minutos.'}renderNewsBar();if(curView==='noticias'&&!$('#nf').value)renderNewsList(NEWS,newsErr)}
-function renderNewsBar(){const el=$('#nin');if(newsErr&&!NEWS.length){el.innerHTML=`<span class="mut" style="padding:0 16px;font-size:13px">${esc(newsErr)}</span>`;el.style.animation='none';return}if(!NEWS.length)return;
-  const one=NEWS.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}<span>${esc(x.source)} · ${esc(x.postedAt?new Date(x.postedAt).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'')}</span></a>`).join('');el.innerHTML=one+one;el.style.animation='';requestAnimationFrame(()=>{el.style.animationDuration=Math.max(40,el.scrollWidth/2/45)+'s'})}
+function renderNewsBar(){const el=$('#nin');if(newsErr&&!NEWS.length){el.innerHTML=`<span class="mut" style="padding:0 16px;font-size:13px">${esc(newsErr)}</span>`;return}if(!NEWS.length)return;
+  const one=NEWS.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}<span>${esc(x.source)} · ${esc(x.postedAt?new Date(x.postedAt).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'')}</span></a>`).join('');el.innerHTML=one+one;}
 function renderNewsList(arr,err){$('#news').innerHTML=err&&!arr.length?`<div class="mut" style="padding:14px">${esc(err)}</div>`:arr.length?arr.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}<span>${esc(x.source)} · ${esc(x.postedAt?dt(x.postedAt):'')}</span></a>`).join(''):'<div class="mut" style="padding:14px">Sem notícias recentes.</div>'}
 async function showNewsList(){const f=$('#nf').value,tok=++nfTok;$('#newsT').textContent=f?'Notícias · '+nm(f):'Todas as notícias';
   if(!f){if(!NEWS.length&&!newsErr){$('#news').innerHTML='<div class="mut" style="padding:14px">A carregar notícias…</div>';await loadGlobalNews()}else renderNewsList(NEWS,newsErr);return}
@@ -985,6 +984,11 @@ async function unlockFlow(){if(SY.tok||!GHUSER)return false;try{KEYG=await fetch
       try{const tok=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(KEYG.iv)},await pwKey(pw,ub64(KEYG.salt)),ub64(KEYG.ct)));
         SY={tok,gist:'',base:0,at:0,err:''};saveSY();$('#pwMsg').innerHTML='<span class="mut">A carregar os teus dados…</span>';await syncNow('connect');$('#pwM').hidden=true;$('#pwI').value='';renderSync();res(true)}
       catch(err){$('#pwMsg').innerHTML='<span class="dn">Palavra-passe errada. Tenta de novo.</span>'}}})}
+
+/* scrolling bands (driven by script so they move whatever the system motion settings) */
+function marquee(el,speed){let x=0,last=performance.now(),paused=false;const host=el.parentElement;host.addEventListener('mouseenter',()=>paused=true);host.addEventListener('mouseleave',()=>paused=false);host.addEventListener('touchstart',()=>{paused=true;setTimeout(()=>paused=false,4000)},{passive:true});
+  const step=t=>{const dt=Math.min(100,t-last);last=t;if(!paused&&!document.hidden){const half=el.scrollWidth/2;if(half>host.clientWidth*.3){x-=speed*dt/1000;if(-x>=half)x+=half;el.style.transform=`translateX(${x.toFixed(1)}px)`}else if(x){x=0;el.style.transform=''}}requestAnimationFrame(step)};requestAnimationFrame(step)}
+marquee($('#tape'),38);marquee($('#nin'),48);
 
 /* views */
 const VIEWS=['terminal','alertas','noticias','simulador','desempenho','metodologia','manual'];
