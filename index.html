@@ -373,6 +373,12 @@ details.cfg summary{cursor:pointer;font-size:14px;font-weight:600;min-height:30p
 <div class="chartw" data-k="F"><svg id="cF" width="100%" height="460" role="img" aria-label="Gráfico em ecrã inteiro"></svg><div class="tip" id="tipF"></div><div class="pane"><span class="pane-l">RSI 14</span><svg id="rF" width="100%" height="80" role="img" aria-label="RSI"></svg></div><div class="pane"><span class="pane-l">MACD 12 26 9</span><svg id="mF" width="100%" height="80" role="img" aria-label="MACD"></svg></div></div>
 <p class="note" id="fsN" style="padding:8px 12px;margin:0"></p>
 </div></div>
+<div class="fs" id="pwM" hidden role="dialog" aria-label="Palavra-passe do Radar Cripto"><div class="pan" style="margin:auto;max-width:440px;width:100%;padding:22px;display:grid;gap:12px">
+<h2 style="font-size:20px">Entrar no Radar Cripto</h2>
+<p class="mut" style="margin:0;font-size:14px">Introduz a tua palavra-passe para carregar as tuas definições, posições e alertas neste browser. Só é pedida uma vez.</p>
+<form id="pwF" style="display:grid;gap:10px"><input id="pwI" type="password" autocomplete="current-password" placeholder="Palavra-passe" aria-label="Palavra-passe"><div style="display:flex;gap:8px"><button class="pri" type="submit" style="flex:1">Entrar</button><button type="button" id="pwSkip">Agora não</button></div></form>
+<div id="pwMsg" style="font-size:13px"></div>
+</div></div>
 <div class="nbar" aria-label="Notícias"><span class="nlab"><i></i>Notícias</span><div class="nscroll"><div class="nin" id="nin"><span class="mut" style="padding:0 16px;font-size:13px">A carregar manchetes…</span></div></div><a class="nbtn" href="#noticias">Ver lista</a></div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastB" class="x">Anular</button></div>
 
@@ -755,7 +761,7 @@ async function syncNow(mode){if(!SY.tok||syncing)return;syncing=true;renderSync(
     else if(mode==='connect'){const cur=localStorage.getItem(KEY);if(cur&&LU)try{localStorage.setItem(BKEY,cur)}catch(e){}applyState(d,d._u||Date.now(),'Dados sincronizados a partir da tua conta.');SY.base=LU;saveSY()}
     else if(mode==='push'){await remotePut()}
     else{const ru=d._u||0;if(ru>SY.base){if(LU>SY.base){const m=mergeData({S,ST,POS},d);applyState(m,Date.now());await remotePut()}else{applyState(d,ru,'Dados atualizados a partir de outro dispositivo.');SY.base=ru;saveSY()}}else if(LU>SY.base){await remotePut()}}
-    SY.at=Date.now();SY.err=''}
+    SY.at=Date.now();SY.err='';if(SY.hasKey===undefined&&GHUSER){try{SY.hasKey=!!(await fetchKeyGist())}catch(x){}}}
   catch(e){SY.err=e.message==='token'?'O código de acesso do GitHub é inválido ou expirou.':e.message==='acesso'?'O GitHub recusou o acesso. Confirma que o código tem a permissão "gist".':/Failed to fetch|NetworkError/.test(e.message)?'Sem ligação à internet. Volto a tentar.':(e.name==='OperationError'?'Não consegui decifrar os dados da nuvem: foram guardados com outro código de acesso.':'Erro na sincronização: '+e.message)}
   syncing=false;renderSync()}
 function syncLink(){return location.origin+location.pathname+'#sync='+btoa(SY.tok).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -766,15 +772,32 @@ function renderSync(st){const box=$('#syBox'),tag=$('#syS');if(!box)return;
   tag.innerHTML=st==='busy'?'<span class="mut">A sincronizar…</span>':SY.err?'<span class="dn">Com erro</span>':`<span class="up">Ligada${SY.at?' · '+hms(SY.at):''}</span>`;
   box.innerHTML=`${SY.err?`<p class="dn" style="margin:0;font-size:13px">${esc(SY.err)}</p>`:'<p class="mut" style="margin:0;font-size:13px">Tudo o que alteras é guardado na tua conta GitHub (cifrado) e aparece nos outros dispositivos em menos de um minuto.</p>'}
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="syNow">Sincronizar agora</button><button id="syLink">Copiar link para outro dispositivo</button><button id="syOff" class="x">Desligar neste browser</button>${localStorage.getItem(BKEY)?'<button id="syBack" class="x">Repor os dados que este browser tinha antes</button>':''}</div>
-<p class="dim" style="margin:0;font-size:12px">Abre o link uma vez em cada browser ou dispositivo (telemóvel, outro computador). Guarda-o só para ti: quem o tiver acede aos teus dados do radar.</p><div id="syMsg" style="font-size:13px"></div>`}
+<div style="border-top:1px solid var(--ln);padding-top:12px;display:grid;gap:8px"><h3>Palavra-passe para os outros browsers ${SY.hasKey?'<span class="tag up" style="margin-left:6px">Definida</span>':''}</h3><p class="mut" style="margin:0;font-size:13px">${SY.hasKey?'Noutro browser ou dispositivo, basta abrir o site e escrever a palavra-passe uma vez. Podes alterá-la aqui.':'Define uma palavra-passe. Depois, em qualquer browser ou dispositivo, abres o site, escreves a palavra-passe uma única vez e fica tudo carregado e sincronizado.'}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="kp1" type="password" autocomplete="new-password" placeholder="Nova palavra-passe (mín. 10 caracteres)" style="flex:1;min-width:180px"><input id="kp2" type="password" autocomplete="new-password" placeholder="Repetir" style="flex:1;min-width:140px"><button id="kpGo" class="pri">${SY.hasKey?'Alterar':'Guardar palavra-passe'}</button></div><p class="dim" style="margin:0;font-size:12px">Usa uma frase longa que não uses noutro sítio (por exemplo, quatro palavras). Se a esqueceres, defines outra aqui, neste browser.</p></div><details class="cfg"><summary>Outras opções</summary><p class="dim" style="margin:6px 0 0;font-size:12px">Em alternativa à palavra-passe, podes abrir o link de sincronização (botão acima) num browser novo. Quem tiver esse link acede aos teus dados do radar.</p></details><div id="syMsg" style="font-size:13px"></div>`}
 $('#v-alertas').addEventListener('click',async e=>{const t=e.target;if(!t.id)return;
   if(t.id==='syGo'){const tok=$('#syTok').value.trim();if(!/^(ghp_|github_pat_|gho_)/.test(tok)){$('#syMsg').innerHTML='<span class="dn">O código deve começar por ghp_ (ou github_pat_).</span>';return}SY={tok,gist:'',base:0,at:0,err:''};saveSY();await syncNow('connect');if(SY.err){$('#syMsg').innerHTML=`<span class="dn">${esc(SY.err)}</span>`}else toast('Sincronização ligada.')}
   if(t.id==='syNow')syncNow();
+  if(t.id==='kpGo'){const a=$('#kp1').value,b=$('#kp2').value;if(a.length<10){$('#syMsg').innerHTML='<span class="dn">A palavra-passe tem de ter pelo menos 10 caracteres.</span>';return}if(a!==b){$('#syMsg').innerHTML='<span class="dn">As duas palavras-passe não coincidem.</span>';return}t.disabled=true;$('#syMsg').innerHTML='<span class="mut">A guardar…</span>';try{await saveKeyGist(a);renderSync();toast('Palavra-passe guardada. Já podes abrir o site noutro browser.')}catch(err){t.disabled=false;$('#syMsg').innerHTML=`<span class="dn">Não foi possível guardar: ${esc(err.message==='token'?'código do GitHub inválido':err.message)}.</span>`}}
   if(t.id==='syLink'){const l=syncLink();try{await navigator.clipboard.writeText(l);$('#syMsg').innerHTML='<span class="up">Link copiado. Abre-o no outro dispositivo (por exemplo, envia-o para ti por e-mail ou mensagem).</span>'}catch(err){$('#syMsg').innerHTML=`<span class="mut">Copia este link:</span><br><input readonly value="${esc(l)}" onclick="this.select()">`}}
   if(t.id==='syOff'){SY={tok:'',gist:'',base:0,at:0,err:''};try{localStorage.removeItem(SKEY)}catch(err){}renderSync();toast('Sincronização desligada neste browser. Os dados continuam aqui e na tua conta.')}
   if(t.id==='syBack'){try{const b=JSON.parse(localStorage.getItem(BKEY));localStorage.removeItem(BKEY);applyState(b,Date.now(),'Dados anteriores repostos.');schedulePush()}catch(err){toast('Não foi possível repor.')}renderSync()}});
 setInterval(()=>{if(SY.tok&&!document.hidden)syncNow()},6e4);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SY.tok)syncNow()});
+
+/* password unlock: GitHub token encrypted with the user's password, stored in a public gist */
+const GHUSER=location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]:'',KDESC='radar-cripto-chave',KFILE='radar-cripto-chave.json';
+async function pwKey(pw,salt){const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function saveKeyGist(pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await pwKey(pw,salt),new TextEncoder().encode(SY.tok)));
+  const content=JSON.stringify({v:1,salt:b64(salt),iv:b64(iv),ct:b64(ct)}),files={[KFILE]:{content}};
+  const l=await gh('/gists?per_page=100');const g=l.find(x=>x.description===KDESC&&x.files&&x.files[KFILE]);
+  if(g)await gh('/gists/'+g.id,{method:'PATCH',body:JSON.stringify({files})});else await gh('/gists',{method:'POST',body:JSON.stringify({description:KDESC,public:true,files})});SY.hasKey=true}
+async function fetchKeyGist(){if(!GHUSER)return null;const r=await fetch(`https://api.github.com/users/${GHUSER}/gists?per_page=100`,{cache:'no-store'});if(!r.ok)return null;const l=await r.json();const g=l.find(x=>x.description===KDESC&&x.files&&x.files[KFILE]);if(!g)return null;const t=await(await fetch(g.files[KFILE].raw_url,{cache:'no-store'})).text();return JSON.parse(t)}
+let KEYG=null;
+async function unlockFlow(){if(SY.tok||!GHUSER)return false;try{KEYG=await fetchKeyGist()}catch(e){KEYG=null}if(!KEYG)return false;$('#pwM').hidden=false;setTimeout(()=>$('#pwI').focus(),50);
+  return new Promise(res=>{$('#pwSkip').onclick=()=>{$('#pwM').hidden=true;res(false)};
+    $('#pwF').onsubmit=async e=>{e.preventDefault();const pw=$('#pwI').value;if(!pw)return;$('#pwMsg').innerHTML='<span class="mut">A verificar…</span>';
+      try{const tok=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(KEYG.iv)},await pwKey(pw,ub64(KEYG.salt)),ub64(KEYG.ct)));
+        SY={tok,gist:'',base:0,at:0,err:''};saveSY();$('#pwMsg').innerHTML='<span class="mut">A carregar os teus dados…</span>';await syncNow('connect');$('#pwM').hidden=true;$('#pwI').value='';renderSync();res(true)}
+      catch(err){$('#pwMsg').innerHTML='<span class="dn">Palavra-passe errada. Tenta de novo.</span>'}}})}
 
 /* views */
 const VIEWS=['terminal','alertas','noticias','simulador','desempenho','metodologia'];
@@ -896,7 +919,7 @@ addEventListener('storage',e=>{if(e.key===KEY){load();syncControls();rer()}});
 if(location.hash.startsWith('#importar=')){try{const b=location.hash.slice(10).replace(/-/g,'+').replace(/_/g,'/');const txt=decodeURIComponent(escape(atob(b+'==='.slice((b.length+3)%4))));const before=POS.length;doImport(txt);const n=POS.length-before;setTimeout(()=>toast(n>0?`${n} ${n>1?'posições adicionadas':'posição adicionada'} a "As minhas posições".`:'Essas posições já estavam no radar.'),800)}catch(e){setTimeout(()=>toast('O link de importação não é válido.'),800)}history.replaceState(null,'',location.pathname+location.search+'#terminal')}
 if(location.hash.startsWith('#sync=')){try{const b=location.hash.slice(6).replace(/-/g,'+').replace(/_/g,'/');const tok=atob(b+'==='.slice((b.length+3)%4));if(/^(ghp_|github_pat_|gho_)/.test(tok)&&tok!==SY.tok){SY={tok,gist:'',base:0,at:0,err:''};saveSY();SY._connect=true}}catch(e){}history.replaceState(null,'',location.pathname+location.search+'#terminal')}
 syncControls();route();renderSync();setLive('','A ligar à Binance…');scheduleFrame();schedulePoll();
-(async()=>{if(SY.tok){await Promise.race([syncNow(SY._connect?'connect':undefined),sleep(8000)]);delete SY._connect}connectWS();await pollTicker();await loadKlines(true);compute();loadGlobal();loadGlobalNews();
+(async()=>{if(!SY.tok)unlockFlow();else{await Promise.race([syncNow(SY._connect?'connect':undefined),sleep(8000)]);delete SY._connect}connectWS();await pollTicker();await loadKlines(true);compute();loadGlobal();loadGlobalNews();
   setInterval(()=>{loadKlines();loadPerfK()},12e4);loadPerfK();setInterval(loadGlobal,3e5);setInterval(loadGlobalNews,6e5);})();
 }
 </script>
