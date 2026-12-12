@@ -835,6 +835,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!wsOpe
 addEventListener('storage',e=>{if(e.key===KEY){load();syncControls();rer()}});
 
 /* boot */
+if(location.hash.startsWith('#importar=')){try{const b=location.hash.slice(10).replace(/-/g,'+').replace(/_/g,'/');const txt=decodeURIComponent(escape(atob(b+'==='.slice((b.length+3)%4))));const before=POS.length;doImport(txt);const n=POS.length-before;setTimeout(()=>toast(n>0?`${n} ${n>1?'posições adicionadas':'posição adicionada'} a "As minhas posições".`:'Essas posições já estavam no radar.'),800)}catch(e){setTimeout(()=>toast('O link de importação não é válido.'),800)}history.replaceState(null,'',location.pathname+location.search+'#terminal')}
 syncControls();route();setLive('','A ligar à Binance…');scheduleFrame();schedulePoll();
 (async()=>{connectWS();await pollTicker();await loadKlines(true);compute();loadGlobal();loadGlobalNews();
   setInterval(()=>{loadKlines();loadPerfK()},12e4);loadPerfK();setInterval(loadGlobal,3e5);setInterval(loadGlobalNews,6e5);})();
