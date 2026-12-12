@@ -65,7 +65,7 @@ table{border-collapse:collapse;width:100%}th,td{padding:8px 12px;text-align:righ
 <select id="tick"><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option><option value="30">30 s</option></select>
 <button id="refresh">Atualizar</button></div>
 </div></header>
-<div class="navbar"><div class="wrap"><nav class="nav" id="nav" aria-label="Menu"><a href="#terminal" data-v="terminal">Terminal</a><a href="#alertas" data-v="alertas">Alertas<span class="badge" id="badge" hidden></span></a><a href="#noticias" data-v="noticias">Notícias</a><a href="#simulador" data-v="simulador">Simulador</a><a href="#desempenho" data-v="desempenho">Desempenho</a><a href="#metodologia" data-v="metodologia">Como decide</a></nav></div></div>
+<div class="navbar"><div class="wrap"><nav class="nav" id="nav" aria-label="Menu"><a href="#terminal" data-v="terminal">Terminal</a><a href="#alertas" data-v="alertas">Alertas<span class="badge" id="badge" hidden></span></a><a href="#noticias" data-v="noticias">Notícias</a><a href="#simulador" data-v="simulador">Simulador</a><a href="#desempenho" data-v="desempenho">Desempenho</a><a href="#metodologia" data-v="metodologia">Como decide</a><a href="#manual" data-v="manual">Manual</a></nav></div></div>
 
 <style>
 .tape{border-bottom:1px solid var(--ln);background:var(--p1);overflow:hidden;white-space:nowrap;height:36px;display:flex;align-items:center}
@@ -331,6 +331,155 @@ details.cfg summary{cursor:pointer;font-size:14px;font-weight:600;min-height:30p
 </div>
 <div class="pan" style="margin-top:10px"><div class="ph"><h2>Sinais registados</h2><span class="mut" style="font-size:12px">Mais recentes primeiro</span></div><div class="scroll"><table class="stack"><thead><tr><th>Mercado</th><th>Data</th><th>Sinal</th><th>Entrada</th><th>Stop</th><th>Alvo 1</th><th>Alvo 2</th><th>Estado</th><th>Resultado</th></tr></thead><tbody id="pfList"></tbody></table></div></div>
 <p class="note" style="margin:10px 0 0">Resultados passados de uma regra técnica não garantem resultados futuros.</p>
+</div></div>
+
+<style>
+.mgrid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;align-items:start}@media(max-width:860px){.mgrid{grid-template-columns:minmax(0,1fr)}.mtoc{position:static!important}}
+.mtoc{position:sticky;top:60px;padding:12px}.mtoc a{display:block;padding:7px 10px;border-radius:6px;color:var(--mut);text-decoration:none;font-size:14px}.mtoc a:hover{background:var(--p2);color:var(--ink)}.mtoc b{display:block;font-size:12px;color:var(--dim);font-weight:500;padding:4px 10px}
+.msec{margin-bottom:14px;scroll-margin-top:60px}.msec .ph h2{font-size:18px}.mbody{padding:14px 16px;display:grid;gap:12px}
+.mgoal{border-left:3px solid var(--acc);background:var(--acca);padding:10px 14px;border-radius:0 6px 6px 0;font-size:14px}.mgoal b{color:var(--ink)}
+.msteps{counter-reset:st;list-style:none;margin:0;padding:0;display:grid;gap:8px}.msteps li{counter-increment:st;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;font-size:14px;color:#c6ccd6}.msteps li::before{content:counter(st);width:24px;height:24px;border-radius:50%;background:var(--p3);color:var(--ink);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;margin-top:1px}.msteps li b{color:var(--ink)}
+.mh3{font-size:14px;color:var(--ink);margin:4px 0 0}.mtip{font-size:13px;color:var(--mut);background:var(--p2);border-radius:6px;padding:9px 12px}.mtip b{color:var(--ink)}
+.mfaq{display:grid;gap:0}.mfaq details{border-bottom:1px solid var(--ln)}.mfaq summary{cursor:pointer;padding:11px 0;font-size:14px;font-weight:600;color:var(--ink)}.mfaq p{margin:0 0 12px;font-size:14px;color:#c6ccd6}
+</style>
+<div class="view" id="v-manual" hidden><div class="wrap">
+<div class="vh"><h1>Manual de utilização</h1><p>O que faz cada separador do Radar Cripto, para que serve e como o usar, passo a passo.</p></div>
+<div class="mgrid">
+<nav class="pan mtoc" aria-label="Índice do manual">
+<b>Começar</b><a href="#m-inicio" data-m>Primeiros passos</a><a href="#m-topo" data-m>Topo do ecrã</a>
+<b>Separadores</b><a href="#m-terminal" data-m>Terminal</a><a href="#m-alertas" data-m>Alertas</a><a href="#m-noticias" data-m>Notícias</a><a href="#m-simulador" data-m>Simulador</a><a href="#m-desempenho" data-m>Desempenho</a><a href="#m-decide" data-m>Como decide</a>
+<b>Ajuda</b><a href="#m-faq" data-m>Perguntas frequentes</a>
+</nav>
+<div>
+
+<section class="pan msec" id="m-inicio"><div class="ph"><h2>Primeiros passos</h2></div><div class="mbody">
+<div class="mgoal"><b>Objetivo:</b> deixar o radar pronto a usar, com os teus valores, os teus dados guardados em todos os dispositivos e os alertas a chegar por e-mail.</div>
+<ol class="msteps">
+<li><span>No <b>Terminal</b>, escreve o <b>Capital de referência</b> (o valor total que queres dedicar ao trading) e escolhe a <b>Moeda</b> (euro ou dólar).</span></li>
+<li><span>Escolhe o <b>Perfil de risco</b>: Conservador arrisca 0,5 % do capital por operação, Moderado 1 % e Agressivo 2 %.</span></li>
+<li><span>Escolhe o <b>Horizonte</b>: 7 dias para operações curtas, 30 dias para médio prazo, 90 dias para tendências longas.</span></li>
+<li><span>Em <b>Mercados</b>, marca as moedas que queres acompanhar (até 12). Usa a caixa de pesquisa para juntar qualquer moeda da Binance.</span></li>
+<li><span>Em <b>Alertas → Sincronização entre dispositivos</b>, liga a sincronização com o código do GitHub e define uma <b>palavra-passe</b>. A partir daí, qualquer browser carrega tudo depois de escreveres a palavra-passe uma vez.</span></li>
+<li><span>Em <b>Alertas</b>, escreve o teu e-mail, liga o <b>EmailJS</b> e carrega em <b>Enviar e-mail de teste</b>. Depois ativa os alertas automáticos e o resumo diário.</span></li>
+</ol>
+<div class="mtip"><b>Dica:</b> tudo o que alteras fica guardado sozinho, neste browser e na tua conta. Não há botão de guardar.</div>
+</div></section>
+
+<section class="pan msec" id="m-topo"><div class="ph"><h2>Topo do ecrã</h2></div><div class="mbody">
+<div class="mgoal"><b>Objetivo:</b> mostrar o estado da ligação ao mercado e dar acesso rápido a todos os separadores.</div>
+<ol class="msteps">
+<li><span><b>Ponto verde "Tempo real"</b>: os preços estão a chegar ao vivo da Binance. Se ficar vermelho, a ligação falhou e o radar volta a tentar sozinho.</span></li>
+<li><span><b>Atualizar ecrã a cada</b>: define de quanto em quanto tempo os números e gráficos são redesenhados (1 a 30 segundos). Os preços chegam sempre em tempo real.</span></li>
+<li><span><b>Atualizar</b>: recarrega já todos os dados (velas, mercado global e preços).</span></li>
+<li><span><b>Menus</b>: a faixa com Terminal, Alertas, Notícias… fica fixa no topo quando desces a página. O número vermelho em Alertas indica alertas novos.</span></li>
+<li><span><b>Faixa de cotações</b>: as 15 moedas com mais volume negociado nas últimas 24 horas. Passa o rato para parar; clica numa moeda para a abrir no gráfico ou juntá-la aos teus mercados.</span></li>
+<li><span><b>Faixa de notícias</b> (no fundo do ecrã): manchetes a passar. Clica para abrir a notícia; <b>Ver lista</b> abre o separador Notícias.</span></li>
+</ol>
+</div></section>
+
+<section class="pan msec" id="m-terminal"><div class="ph"><h2>Terminal</h2></div><div class="mbody">
+<div class="mgoal"><b>Objetivo:</b> ver de uma só vez o estado do mercado, o sinal de cada moeda, o plano de compras para o teu capital e as tuas posições abertas.</div>
+<p class="mh3">Resumo do plano</p>
+<ol class="msteps">
+<li><span>O <b>título</b> diz quantas moedas têm entrada válida, quanto investir e quanto guardar.</span></li>
+<li><span>O <b>ganho atual</b>, à direita, mostra o resultado das tuas posições abertas: verde se estás a ganhar, vermelho se estás a perder.</span></li>
+<li><span>A <b>barra</b> divide o capital: <b>verde</b> = já investido, <b>azul</b> = sugestão de compra (com o nome da moeda), <b>cinzento</b> = reserva.</span></li>
+<li><span>Os <b>indicadores</b> mostram capital, já investido, disponível, investir agora, reserva, risco máximo (se todos os stops forem atingidos) e ganho no alvo 1.</span></li>
+</ol>
+<p class="mh3">Mercados, gráficos e sinal</p>
+<ol class="msteps">
+<li><span>Na lista <b>Mercados</b> (à esquerda), clica numa moeda para a abrir no gráfico principal e no painel do sinal.</span></li>
+<li><span>No <b>segundo gráfico</b>, escolhe outra moeda no seletor para comparar lado a lado.</span></li>
+<li><span>Na barra de ferramentas, muda o período (7, 30, 90 dias), o tipo (velas ou linha) e liga ou desliga EMA 20, EMA 50, Bollinger, Volume e Posição (caixa verde e vermelha com entrada, stop e alvos).</span></li>
+<li><span>Passa o rato sobre o gráfico para ver data, preço e RSI de cada vela. O botão <b>⤢</b> abre o gráfico em ecrã inteiro, com períodos de 1 dia a 3 anos (Esc fecha).</span></li>
+<li><span>No painel <b>Sinal técnico</b>, o medidor vai de −100 (venda) a +100 (compra). Por baixo tens a <b>ação</b> e o <b>bilhete</b>: entrada, stop-loss, alvos, valor a investir e quantidade.</span></li>
+<li><span>Em <b>Porque é que o sinal é este</b>, lê as razões: tendência, momento, RSI, Bollinger, volatilidade e contexto.</span></li>
+</ol>
+<p class="mh3">Plano de trading</p>
+<ol class="msteps">
+<li><span>A tabela lista as moedas do melhor para o pior sinal, com a ação sugerida: <b>Comprar agora</b>, <b>Ordem com limite</b> (esperar um recuo até ao preço de entrada), <b>Reforçar</b>, <b>Manter posição</b>, <b>Aguardar</b>, <b>Reduzir</b> ou <b>Evitar / vender</b>.</span></li>
+<li><span>Para cada compra sugerida tens entrada, stop-loss, alvo 1, alvo 2, valor e quantidade. Introduz estes valores na tua plataforma.</span></li>
+<li><span><b>Copiar plano</b> copia tudo em texto; <b>Simular plano</b> compra o plano no Simulador com dinheiro fictício.</span></li>
+</ol>
+<p class="mh3">As minhas posições</p>
+<ol class="msteps">
+<li><span>Depois de comprares na tua plataforma, escolhe o mercado, escreve o <b>preço de compra</b> e o <b>montante investido</b> e carrega em <b>Registar compra</b>. O radar calcula o stop e os alvos.</span></li>
+<li><span>A tabela mostra o valor atual, o resultado e o que fazer (manter, vender no alvo, sair no stop).</span></li>
+<li><span>Quando venderes, carrega em <b>Vender</b>: escolhe 25 %, 50 % ou tudo e o preço de venda real. Numa venda parcial podes subir o stop para o preço de compra.</span></li>
+<li><span>As vendas ficam em <b>Operações fechadas</b>, com o ganho realizado total. Se registaste algo por engano, usa <b>Apagar este registo</b> na janela de venda.</span></li>
+</ol>
+<div class="mtip"><b>Importante:</b> o capital disponível desconta o que já tens investido. Se o capital estiver todo investido, o radar não sugere novas compras.</div>
+</div></section>
+
+<section class="pan msec" id="m-alertas"><div class="ph"><h2>Alertas</h2></div><div class="mbody">
+<div class="mgoal"><b>Objetivo:</b> avisar-te por e-mail e no browser quando acontece algo importante, mesmo com o browser fechado, e guardar os teus dados em segurança.</div>
+<ol class="msteps">
+<li><span>Em <b>Enviar alertas para</b>, escreve o endereço de e-mail que vai receber os avisos (pode ser qualquer um).</span></li>
+<li><span>Ativa <b>Enviar alertas automáticos por e-mail</b> e, se quiseres, <b>Mostrar notificações do browser</b>.</span></li>
+<li><span>Escolhe os tipos de alerta: <b>mudança de sinal</b> para compra ou venda, <b>posição</b> que atinge o stop ou um alvo, <b>movimento em 24 h</b> acima de uma percentagem.</span></li>
+<li><span>Ativa o <b>resumo diário</b> e escolhe a hora. <b>Enviar resumo agora</b> serve para testar.</span></li>
+<li><span>Em <b>Alertas de preço</b>, escolhe a moeda, "sobe acima de" ou "desce abaixo de" e o preço. Cada alerta dispara uma vez.</span></li>
+<li><span>Em <b>Ligação ao EmailJS</b>, cola o Service ID, o Template ID e a Public Key (os passos estão no próprio ecrã) e carrega em <b>Enviar e-mail de teste</b>.</span></li>
+<li><span>O <b>Histórico de alertas</b> mostra os últimos 40 avisos e a hora da última verificação automática.</span></li>
+<li><span>Em <b>Sincronização entre dispositivos</b>, liga a conta GitHub, define a palavra-passe e usa <b>Copiar código para os alertas automáticos</b> para configurar a verificação com o browser fechado.</span></li>
+<li><span>Em <b>Os teus dados</b>, <b>Exportar dados</b> guarda uma cópia de segurança num ficheiro; <b>Importar dados</b> junta dados de um ficheiro aos atuais.</span></li>
+</ol>
+<div class="mtip"><b>Browser aberto ou fechado:</b> com o radar aberto, é o browser que verifica e envia os alertas. Ao fechar, a verificação passa para a tua conta GitHub, a cada 10 minutos, ao fim de 10 a 20 minutos. Nunca recebes o mesmo alerta duas vezes.</div>
+</div></section>
+
+<section class="pan msec" id="m-noticias"><div class="ph"><h2>Notícias</h2></div><div class="mbody">
+<div class="mgoal"><b>Objetivo:</b> acompanhar as últimas notícias do mercado cripto para perceber o contexto dos movimentos de preço.</div>
+<ol class="msteps">
+<li><span>Abre o separador ou carrega em <b>Ver lista</b> na faixa do fundo do ecrã.</span></li>
+<li><span>No seletor, escolhe <b>Todas as notícias</b> ou uma moeda dos teus mercados para ver só as que lhe dizem respeito.</span></li>
+<li><span>Clica numa manchete para a abrir no site de origem (Cointelegraph, CoinDesk, Decrypt, Bitcoin Magazine).</span></li>
+</ol>
+<div class="mtip">As notícias atualizam-se de 10 em 10 minutos e estão normalmente em inglês. Servem de contexto: não entram no cálculo do sinal.</div>
+</div></section>
+
+<section class="pan msec" id="m-simulador"><div class="ph"><h2>Simulador</h2></div><div class="mbody">
+<div class="mgoal"><b>Objetivo:</b> testar o plano do radar com dinheiro fictício, sem risco, antes de investir a sério.</div>
+<ol class="msteps">
+<li><span>Em <b>Saldo inicial</b>, escolhe o valor fictício e carrega em <b>Reiniciar simulação</b> (apaga a simulação anterior, não as tuas posições reais).</span></li>
+<li><span>Compra de uma vez o plano atual com <b>Simular plano</b> no Terminal, ou compra uma moeda à mão em <b>Comprar no simulador</b>.</span></li>
+<li><span>O simulador vende sozinho: metade no alvo 1 (e sobe o stop para a entrada), o resto no alvo 2 ou no stop. As ordens com limite ficam pendentes até o preço descer à entrada.</span></li>
+<li><span>Acompanha o saldo, o património, o resultado e a taxa de acerto. Podes vender ou cancelar à mão em cada linha.</span></li>
+</ol>
+<div class="mtip">Cada operação simulada paga 0,1 % de comissão, como numa plataforma real. O simulador continua a funcionar com o browser fechado.</div>
+</div></section>
+
+<section class="pan msec" id="m-desempenho"><div class="ph"><h2>Desempenho</h2></div><div class="mbody">
+<div class="mgoal"><b>Objetivo:</b> medir se os sinais do radar acertam, para saberes em que moedas e perfis podes confiar mais.</div>
+<ol class="msteps">
+<li><span>Sempre que uma moeda tem entrada válida, o sinal fica registado sozinho, com entrada, stop e alvos.</span></li>
+<li><span>O radar verifica depois, nas velas de 1 hora, o que aconteceu primeiro: stop, alvo 1 ou alvo 2.</span></li>
+<li><span>No topo vês o total de sinais, a taxa de acerto e o resultado médio em <b>R</b> (múltiplos do risco: −1 R no stop, +0,75 R no alvo 1, +2,25 R no alvo 2).</span></li>
+<li><span>Em <b>Por moeda</b>, compara o desempenho de cada moeda. Em <b>Sinais registados</b>, vê cada sinal e o seu estado.</span></li>
+</ol>
+<div class="mtip">Resultados passados não garantem resultados futuros, mas ajudam a afinar o perfil e as moedas a acompanhar.</div>
+</div></section>
+
+<section class="pan msec" id="m-decide"><div class="ph"><h2>Como decide</h2></div><div class="mbody">
+<div class="mgoal"><b>Objetivo:</b> explicar as regras que o radar usa, para perceberes cada sinal e cada valor do plano.</div>
+<ol class="msteps">
+<li><span>Vê o <b>peso</b> de cada componente: tendência 30 %, momento 30 %, sobrecompra e sobrevenda 30 %, contexto do mercado 10 %.</span></li>
+<li><span>Consulta a <b>leitura da pontuação</b>: de Venda (−100 a −50) a Compra forte (+50 a +100).</span></li>
+<li><span>Lê as regras de <b>tamanho da posição</b>, <b>entrada</b>, <b>stop-loss</b> e <b>alvos</b>.</span></li>
+</ol>
+</div></section>
+
+<section class="pan msec" id="m-faq"><div class="ph"><h2>Perguntas frequentes</h2></div><div class="mbody mfaq">
+<details><summary>Porque é que o radar não sugere nenhuma compra?</summary><p>Porque nenhuma moeda tem sinal suficiente para o teu perfil (em mercado de queda o radar exige mais 15 pontos), ou porque o teu capital já está todo investido. É um comportamento de proteção: nesses casos o melhor é manter a reserva.</p></details>
+<details><summary>O que é uma "Ordem com limite"?</summary><p>O preço está esticado (RSI alto ou junto à banda superior). Em vez de comprar já, coloca na tua plataforma uma ordem de compra ao preço de entrada indicado, que só é executada se o preço recuar.</p></details>
+<details><summary>Como uso o radar no telemóvel ou noutro computador?</summary><p>Abre o mesmo endereço e escreve a palavra-passe uma vez. Tudo aparece igual e sincronizado.</p></details>
+<details><summary>Esqueci-me da palavra-passe.</summary><p>Num browser onde o radar já esteja aberto, vai a Alertas → Sincronização e define uma nova palavra-passe.</p></details>
+<details><summary>Os alertas chegam com o computador desligado?</summary><p>Sim. A verificação automática corre na tua conta GitHub a cada 10 minutos e envia os e-mails pelo EmailJS. No Histórico de alertas vês a hora da última verificação.</p></details>
+<details><summary>O radar compra e vende por mim?</summary><p>Não. O radar analisa e sugere; as compras e vendas fazes tu na tua plataforma e registas aqui em "As minhas posições".</p></details>
+</div></section>
+
+<div class="warn pan" style="padding:14px;font-size:13px;color:var(--mut)"><b style="color:var(--ink)">Aviso.</b> O Radar Cripto é uma ferramenta de análise técnica automática. Não é aconselhamento financeiro. As criptomoedas são muito voláteis: só investe o que podes perder e confirma sempre os preços na tua plataforma.</div>
+</div>
+</div>
 </div></div>
 
 <div class="view" id="v-metodologia" hidden><div class="wrap">
@@ -838,13 +987,14 @@ async function unlockFlow(){if(SY.tok||!GHUSER)return false;try{KEYG=await fetch
       catch(err){$('#pwMsg').innerHTML='<span class="dn">Palavra-passe errada. Tenta de novo.</span>'}}})}
 
 /* views */
-const VIEWS=['terminal','alertas','noticias','simulador','desempenho','metodologia'];
+const VIEWS=['terminal','alertas','noticias','simulador','desempenho','metodologia','manual'];
 function badge(){const b=$('#badge');b.hidden=!unread;b.textContent=unread>9?'9+':unread}
 function route(){const h=location.hash.slice(1),prev=curView;curView=VIEWS.includes(h)?h:'terminal';
   $$('.view').forEach(v=>v.hidden=v.id!=='v-'+curView);$$('#nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===curView?'page':'false'));
   if(curView==='alertas'){unread=0;badge()}if(curView==='noticias'){syncNF();showNewsList()}if(curView==='simulador'){syncSimForm();renderSim()}if(curView==='desempenho')renderPerf();
   if(curView==='terminal'&&PL)requestAnimationFrame(()=>renderAll());if(prev!==curView)scrollTo(0,0)}
 addEventListener('hashchange',route);
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-m]');if(!a)return;e.preventDefault();const t=document.querySelector(a.getAttribute('href'));if(t)t.scrollIntoView({behavior:'smooth',block:'start'})});
 
 /* positions */
 function posStatus(p){const c=MK[p.coin]?.currentPrice;if(c==null)return{c:null,act:'Sem preço',cls:'mut'};const s=A[p.coin]?.score;
