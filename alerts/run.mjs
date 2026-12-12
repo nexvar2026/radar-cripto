@@ -48,7 +48,7 @@ const CN = Object.fromEntries(COINS.map(c => [c[0], { sym: c[1], name: c[2] }]))
 const sym = id => CN[id]?.sym || (id.startsWith('x-') ? id.slice(2).toUpperCase() : id.toUpperCase());
 const bsym = id => sym(id) + 'USDT';
 const PROF = { cons: { risk: .005, per: .2, tot: .5, min: 35, m: 2.5 }, mod: { risk: .01, per: .3, tot: .75, min: 20, m: 2 }, agr: { risk: .02, per: .4, tot: .9, min: 10, m: 1.6 } };
-const HZ = { 7: { iv: '1h', lim: 168 }, 30: { iv: '4h', lim: 180 }, 90: { iv: '12h', lim: 180 } };
+const HZ = { 1: { iv: '15m', lim: 96 }, 7: { iv: '1h', lim: 168 }, 30: { iv: '4h', lim: 180 }, 90: { iv: '12h', lim: 180 } };
 const PMAX = { 7: 3, 30: 10, 90: 30 };
 
 /* ---------- indicadores (iguais ao site) ---------- */

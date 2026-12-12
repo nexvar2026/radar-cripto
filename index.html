@@ -5,7 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Radar Cripto · NEXVAR</title>
 <link rel="icon" type="image/png" href="favicon.png">
-<link rel="apple-touch-icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Radar Cripto">
 <!--
   Radar Cripto — versão autónoma. Funciona em qualquer browser, sem servidor próprio.
   Dados: Binance (API pública de mercado, tempo real), CoinGecko (mercado global), CryptoCompare (notícias).
@@ -63,7 +69,7 @@ table{border-collapse:collapse;width:100%}th,td{padding:8px 12px;text-align:righ
 <div class="live"><span class="dot" id="dot"></span><span id="stat">A ligar…</span></div>
 <div class="ctl"><label for="tick" style="margin:0" class="mut">Atualizar ecrã a cada</label>
 <select id="tick"><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option><option value="30">30 s</option></select>
-<button id="refresh">Atualizar</button></div>
+<button id="refresh">Atualizar</button><button id="inst" class="pri" hidden>Instalar app</button></div>
 </div></header>
 <div class="navbar"><div class="wrap"><nav class="nav" id="nav" aria-label="Menu"><a href="#terminal" data-v="terminal">Terminal</a><a href="#alertas" data-v="alertas">Alertas<span class="badge" id="badge" hidden></span></a><a href="#noticias" data-v="noticias">Notícias</a><a href="#simulador" data-v="simulador">Simulador</a><a href="#desempenho" data-v="desempenho">Desempenho</a><a href="#metodologia" data-v="metodologia">Como decide</a><a href="#manual" data-v="manual">Manual</a></nav></div></div>
 
@@ -88,7 +94,7 @@ details.pick{position:relative}details.pick summary{list-style:none;min-height:3
 .sum h1{font-size:clamp(19px,2.1vw,26px);letter-spacing:-.015em}
 .kp{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--ln);border-radius:8px;background:var(--p1);overflow:hidden}@media(max-width:900px){.kp{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:560px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kp div{padding:8px 16px;border-right:1px solid var(--ln)}.kp div:last-child{border-right:0}.kp span{display:block;font-size:12px;color:var(--mut)}.kp b{font-size:16px;font-weight:500}
-.alloc{display:flex;height:20px;border-radius:4px;overflow:hidden;background:var(--p3);margin-top:8px}.alloc i{height:100%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:clip;font-family:'IBM Plex Mono',monospace;letter-spacing:-.02em}
+.arow{display:flex;gap:10px;align-items:center}.kpt{flex:none;min-height:26px;font-size:12px;color:var(--mut)}.kp[hidden]{display:none}.alloc{flex:1;display:flex;height:20px;border-radius:4px;overflow:hidden;background:var(--p3)}.alloc i{height:100%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:clip;font-family:'IBM Plex Mono',monospace;letter-spacing:-.02em}
 .leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut);margin-top:6px}.leg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
 </style>
 <div class="wrap topgrid">
@@ -96,15 +102,15 @@ details.pick{position:relative}details.pick summary{list-style:none;min-height:3
 <div style="width:150px"><label for="cap">Capital de referência</label><input id="cap" class="n" type="number" min="10" step="10" inputmode="decimal"></div>
 <div style="width:110px"><label for="cur">Moeda</label><select id="cur"><option value="EUR">EUR €</option><option value="USD">USD $</option></select></div>
 <div><label>Perfil de risco</label><div class="seg" id="prof"><button data-v="cons">Conservador</button><button data-v="mod">Moderado</button><button data-v="agr">Agressivo</button></div></div>
-<div><label>Horizonte</label><div class="seg" id="hor"><button data-v="7">7 dias</button><button data-v="30">30 dias</button><button data-v="90">90 dias</button></div></div>
+<div><label>Horizonte</label><div class="seg" id="hor"><button data-v="1">24 horas</button><button data-v="7">7 dias</button><button data-v="30">30 dias</button><button data-v="90">90 dias</button></div></div>
 <div><label>Mercados</label><details class="pick" id="pick"><summary><span id="pickN">6 moedas</span><span class="dim">▾</span></summary><div class="pop"><input id="cs" placeholder="Procurar outra moeda na Binance (ex.: PEPE)" autocomplete="off" aria-label="Procurar moeda"><div id="csr" class="csr"></div><div id="chips" class="chipl"></div></div></details></div>
 </div>
 <div class="hl"><p class="mut" id="regime" style="margin:0 0 6px;font-size:13px">A analisar o mercado…</p><h1 id="headline">A preparar o teu plano de trading</h1></div></div>
 <div class="pnl" id="pnl" hidden></div>
 </div>
 <div class="wrap"><div class="sum">
-<div><div class="alloc" id="alloc"></div></div>
-<div class="kp" id="kpis"></div>
+<div class="arow"><div class="alloc" id="alloc"></div><button class="x kpt" id="kpT" aria-expanded="false" aria-controls="kpis">Detalhes ▾</button></div>
+<div class="kp" id="kpis" hidden></div>
 </div></div>
 
 <style>
@@ -121,6 +127,7 @@ details.pick{position:relative}details.pick summary{list-style:none;min-height:3
 .charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media(max-width:700px){.charts{grid-template-columns:minmax(0,1fr)}}
 .cbox{overflow:hidden}
 .ct{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 12px;border-bottom:1px solid var(--ln);min-height:44px}
+.cbox .ct{flex-wrap:nowrap;gap:8px}.cbox .ct>*{flex:none}.cbox .ct .tag{white-space:nowrap}.cbox .ct .nmx span{display:none}@media(max-width:1300px){.cbox .ct .big{font-size:16px}}
 .ct .big{font-size:18px;font-weight:500;border-radius:4px;padding:0 4px}.ct .nmx{font-size:15px;font-weight:600}.ct select{width:auto;min-height:30px;font-size:14px;font-weight:600;padding:0 6px}
 .chartw{position:relative;user-select:none;touch-action:pan-y}
 svg text{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;fill:var(--mut)}
@@ -141,7 +148,7 @@ svg text{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;fill:
 
 <div class="cen">
 <div class="pan tb">
-<div class="seg" id="tf"><button data-v="7">7 d</button><button data-v="30">30 d</button><button data-v="90">90 d</button></div>
+<div class="seg" id="tf"><button data-v="1">24 h</button><button data-v="7">7 d</button><button data-v="30">30 d</button><button data-v="90">90 d</button></div>
 <div class="seg" id="ctype"><button data-v="candle">Velas</button><button data-v="line">Linha</button></div>
 <span style="flex:1"></span>
 <button class="tg" data-ov="e20"><i style="background:#f5b041"></i>EMA 20</button>
@@ -327,7 +334,7 @@ details.cfg summary{cursor:pointer;font-size:14px;font-weight:600;min-height:30p
 <div class="kgrid" id="pfK"></div>
 <div class="two" style="margin-top:10px">
 <div class="pan"><div class="ph"><h2>Por moeda</h2></div><div class="scroll"><table><thead><tr><th>Mercado</th><th>Sinais</th><th>Fechados</th><th>Acerto</th><th>Média</th></tr></thead><tbody id="pfCoin"></tbody></table></div></div>
-<div class="pan"><div class="ph"><h2>Como se conta o resultado</h2></div><div class="box"><p class="note">O resultado mede-se em múltiplos do risco (R): o valor entre a entrada e o stop. Stop atingido: −1 R. Alvo 1 e depois regresso à entrada: +0,75 R (metade vendida a 1,5 R). Alvo 2: +2,25 R. Sem desfecho dentro do prazo (3, 10 ou 30 dias, conforme o horizonte): fecha ao preço desse momento.</p><p class="note">Um sinal à espera de recuo (ordem com limite) só conta quando o preço chega à entrada. Se o stop e o alvo forem tocados na mesma vela, conta o stop.</p><div style="display:flex;gap:8px"><button id="pfClear" class="x">Limpar registo</button></div></div></div>
+<div class="pan"><div class="ph"><h2>Como se conta o resultado</h2></div><div class="box"><p class="note">O resultado mede-se em múltiplos do risco (R): o valor entre a entrada e o stop. Stop atingido: −1 R. Alvo 1 e depois regresso à entrada: +0,75 R (metade vendida a 1,5 R). Alvo 2: +2,25 R. Sem desfecho dentro do prazo (1, 3, 10 ou 30 dias, conforme o horizonte): fecha ao preço desse momento.</p><p class="note">Um sinal à espera de recuo (ordem com limite) só conta quando o preço chega à entrada. Se o stop e o alvo forem tocados na mesma vela, conta o stop.</p><div style="display:flex;gap:8px"><button id="pfClear" class="x">Limpar registo</button></div></div></div>
 </div>
 <div class="pan" style="margin-top:10px"><div class="ph"><h2>Sinais registados</h2><span class="mut" style="font-size:12px">Mais recentes primeiro</span></div><div class="scroll"><table class="stack"><thead><tr><th>Mercado</th><th>Data</th><th>Sinal</th><th>Entrada</th><th>Stop</th><th>Alvo 1</th><th>Alvo 2</th><th>Estado</th><th>Resultado</th></tr></thead><tbody id="pfList"></tbody></table></div></div>
 <p class="note" style="margin:10px 0 0">Resultados passados de uma regra técnica não garantem resultados futuros.</p>
@@ -346,7 +353,7 @@ details.cfg summary{cursor:pointer;font-size:14px;font-weight:600;min-height:30p
 <div class="vh"><h1>Manual de utilização</h1><p>O que faz cada separador do Radar Cripto, para que serve e como o usar, passo a passo.</p></div>
 <div class="mgrid">
 <nav class="pan mtoc" aria-label="Índice do manual">
-<b>Começar</b><a href="#m-inicio" data-m>Primeiros passos</a><a href="#m-topo" data-m>Topo do ecrã</a>
+<b>Começar</b><a href="#m-inicio" data-m>Primeiros passos</a><a href="#m-app" data-m>Instalar no telemóvel</a><a href="#m-topo" data-m>Topo do ecrã</a>
 <b>Separadores</b><a href="#m-terminal" data-m>Terminal</a><a href="#m-alertas" data-m>Alertas</a><a href="#m-noticias" data-m>Notícias</a><a href="#m-simulador" data-m>Simulador</a><a href="#m-desempenho" data-m>Desempenho</a><a href="#m-decide" data-m>Como decide</a>
 <b>Ajuda</b><a href="#m-faq" data-m>Perguntas frequentes</a>
 </nav>
@@ -357,12 +364,21 @@ details.cfg summary{cursor:pointer;font-size:14px;font-weight:600;min-height:30p
 <ol class="msteps">
 <li><span>No <b>Terminal</b>, escreve o <b>Capital de referência</b> (o valor total que queres dedicar ao trading) e escolhe a <b>Moeda</b> (euro ou dólar).</span></li>
 <li><span>Escolhe o <b>Perfil de risco</b>: Conservador arrisca 0,5 % do capital por operação, Moderado 1 % e Agressivo 2 %.</span></li>
-<li><span>Escolhe o <b>Horizonte</b>: 7 dias para operações curtas, 30 dias para médio prazo, 90 dias para tendências longas.</span></li>
+<li><span>Escolhe o <b>Horizonte</b>: 24 horas para operações dentro do dia, 7 dias para operações curtas, 30 dias para médio prazo, 90 dias para tendências longas.</span></li>
 <li><span>Em <b>Mercados</b>, marca as moedas que queres acompanhar (até 12). Usa a caixa de pesquisa para juntar qualquer moeda da Binance.</span></li>
 <li><span>Em <b>Alertas → Sincronização entre dispositivos</b>, liga a sincronização com o código do GitHub e define uma <b>palavra-passe</b>. A partir daí, qualquer browser carrega tudo depois de escreveres a palavra-passe uma vez.</span></li>
 <li><span>Em <b>Alertas</b>, escreve o teu e-mail, liga o <b>EmailJS</b> e carrega em <b>Enviar e-mail de teste</b>. Depois ativa os alertas automáticos e o resumo diário.</span></li>
 </ol>
 <div class="mtip"><b>Dica:</b> tudo o que alteras fica guardado sozinho, neste browser e na tua conta. Não há botão de guardar.</div>
+</div></section>
+
+<section class="pan msec" id="m-app"><div class="ph"><h2>Instalar no telemóvel</h2></div><div class="mbody">
+<div class="mgoal"><b>Objetivo:</b> ter o Radar Cripto no ecrã principal do telemóvel ou do computador, a abrir em ecrã inteiro como uma app.</div>
+<p class="mh3">iPhone ou iPad</p>
+<ol class="msteps"><li><span>Abre o site no <b>Safari</b>.</span></li><li><span>Carrega em <b>Partilhar</b> (quadrado com seta para cima).</span></li><li><span>Escolhe <b>Adicionar ao ecrã principal</b> e confirma em <b>Adicionar</b>.</span></li></ol>
+<p class="mh3">Android ou computador</p>
+<ol class="msteps"><li><span>Abre o site no <b>Chrome</b> ou <b>Edge</b>.</span></li><li><span>Carrega no botão <b>Instalar app</b>, no topo do site, ou no menu do browser escolhe <b>Instalar app</b>.</span></li></ol>
+<div class="mtip">A app atualiza-se sozinha sempre que o site muda. Na primeira vez escreve a tua palavra-passe; a partir daí abre já com tudo carregado.</div>
 </div></section>
 
 <section class="pan msec" id="m-topo"><div class="ph"><h2>Topo do ecrã</h2></div><div class="mbody">
@@ -384,13 +400,13 @@ details.cfg summary{cursor:pointer;font-size:14px;font-weight:600;min-height:30p
 <li><span>O <b>título</b> diz quantas moedas têm entrada válida, quanto investir e quanto guardar.</span></li>
 <li><span>O <b>ganho atual</b>, à direita, mostra o resultado das tuas posições abertas: verde se estás a ganhar, vermelho se estás a perder.</span></li>
 <li><span>A <b>barra</b> divide o capital: <b>verde</b> = já investido, <b>azul</b> = sugestão de compra (com o nome da moeda), <b>cinzento</b> = reserva.</span></li>
-<li><span>Os <b>indicadores</b> mostram capital, já investido, disponível, investir agora, reserva, risco máximo (se todos os stops forem atingidos) e ganho no alvo 1.</span></li>
+<li><span>O botão <b>Detalhes</b>, ao lado da barra, mostra ou esconde os indicadores: capital, já investido, disponível, investir agora, reserva, risco máximo (se todos os stops forem atingidos) e ganho no alvo 1.</span></li>
 </ol>
 <p class="mh3">Mercados, gráficos e sinal</p>
 <ol class="msteps">
 <li><span>Na lista <b>Mercados</b> (à esquerda), clica numa moeda para a abrir no gráfico principal e no painel do sinal.</span></li>
 <li><span>No <b>segundo gráfico</b>, escolhe outra moeda no seletor para comparar lado a lado.</span></li>
-<li><span>Na barra de ferramentas, muda o período (7, 30, 90 dias), o tipo (velas ou linha) e liga ou desliga EMA 20, EMA 50, Bollinger, Volume e Posição (caixa verde e vermelha com entrada, stop e alvos).</span></li>
+<li><span>Na barra de ferramentas, muda o período (24 horas, 7, 30 ou 90 dias), o tipo (velas ou linha) e liga ou desliga EMA 20, EMA 50, Bollinger, Volume e Posição (caixa verde e vermelha com entrada, stop e alvos).</span></li>
 <li><span>Passa o rato sobre o gráfico para ver data, preço e RSI de cada vela. O botão <b>⤢</b> abre o gráfico em ecrã inteiro, com períodos de 1 dia a 3 anos (Esc fecha).</span></li>
 <li><span>No painel <b>Sinal técnico</b>, o medidor vai de −100 (venda) a +100 (compra). Por baixo tens a <b>ação</b> e o <b>bilhete</b>: entrada, stop-loss, alvos, valor a investir e quantidade.</span></li>
 <li><span>Em <b>Porque é que o sinal é este</b>, lê as razões: tendência, momento, RSI, Bollinger, volatilidade e contexto.</span></li>
@@ -508,7 +524,7 @@ details.cfg summary{cursor:pointer;font-size:14px;font-weight:600;min-height:30p
 <div><h3>Entrada</h3><p>A mercado quando o preço não está esticado. Com RSI acima de 65 ou junto à banda superior, sugere uma ordem com limite num recuo até à EMA 20.</p></div>
 <div><h3>Stop-loss</h3><p>Abaixo do suporte recente ou a um múltiplo do intervalo médio das velas (ATR), entre 1,5 % e 25 % abaixo da entrada.</p></div>
 <div><h3>Alvos</h3><p>Alvo 1 a 1,5 vezes o risco (vender metade e subir o stop para a entrada). Alvo 2 a 3 vezes o risco.</p></div>
-<div><h3>Dados</h3><p>Preços em tempo real e velas da Binance (pares em USDT, convertidos para euros ao câmbio EUR/USDT), mercado global da CoinGecko. Velas de 1 h (7 dias), 4 h (30 dias) e 12 h (90 dias).</p></div>
+<div><h3>Dados</h3><p>Preços em tempo real e velas da Binance (pares em USDT, convertidos para euros ao câmbio EUR/USDT), mercado global da CoinGecko. Velas de 15 min (24 horas), 1 h (7 dias), 4 h (30 dias) e 12 h (90 dias).</p></div>
 </div>
 <div class="warn"><b>Aviso.</b> Análise técnica automática. Não é aconselhamento financeiro. As criptomoedas são muito voláteis: só investe o que podes perder e confirma sempre os preços na tua plataforma antes de comprar ou vender.</div>
 </div>
@@ -550,6 +566,11 @@ details.cfg summary{cursor:pointer;font-size:14px;font-weight:600;min-height:30p
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" type="submit" style="flex:1">Confirmar venda</button><button type="button" id="sellX">Cancelar</button></div>
 <button type="button" id="sellDel" class="x" style="justify-self:start;color:var(--mut)">Apagar este registo (foi um engano)</button>
 </form></div></div>
+<div class="fs" id="instM" hidden role="dialog" aria-label="Instalar a app"><div class="pan" style="margin:auto;max-width:440px;width:100%;padding:22px;display:grid;gap:12px">
+<div style="display:flex;gap:14px;align-items:center"><img src="icon-180.png" alt="" width="56" height="56" style="border-radius:12px"><div><h2 style="font-size:19px">Instalar o Radar Cripto</h2><p class="mut" style="margin:2px 0 0;font-size:13px">Fica no ecrã principal, como uma app.</p></div></div>
+<ol class="steps" id="instSteps"></ol>
+<button id="instX" class="pri">Percebi</button>
+</div></div>
 <div class="nbar" aria-label="Notícias"><span class="nlab"><i></i>Notícias</span><div class="nscroll"><div class="nin" id="nin"><span class="mut" style="padding:0 16px;font-size:13px">A carregar manchetes…</span></div></div><a class="nbtn" href="#noticias">Ver lista</a></div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastB" class="x">Anular</button></div>
 
@@ -562,7 +583,7 @@ const CN=Object.fromEntries(COINS.map(c=>[c[0],{sym:c[1],name:c[2]}]));
 const BS=Object.fromEntries(COINS.map(c=>[c[1]+'USDT',c[0]]));
 const PAL=['#5b8cff','#16c784','#f5b041','#a78bfa','#22d3ee','#f472b6','#94a3b8','#84cc16','#fb7185','#2dd4bf','#e879f9','#facc15','#60a5fa','#c084fc'];
 const PROF={cons:{risk:.005,per:.2,tot:.5,min:35,m:2.5,name:'Conservador'},mod:{risk:.01,per:.3,tot:.75,min:20,m:2,name:'Moderado'},agr:{risk:.02,per:.4,tot:.9,min:10,m:1.6,name:'Agressivo'}};
-const HZ={7:{iv:'1h',lim:168},30:{iv:'4h',lim:180},90:{iv:'12h',lim:180}};
+const HZ={1:{iv:'15m',lim:96},7:{iv:'1h',lim:168},30:{iv:'4h',lim:180},90:{iv:'12h',lim:180}};
 const BAPI=['https://data-api.binance.vision','https://api.binance.com'];
 const BWS='wss://data-stream.binance.vision/stream?streams=';
 const C20='#f5b041',C50='#a78bfa',CBB='#5b8cff',KEY='radar-cripto-v1';
@@ -838,7 +859,7 @@ function drawFS(){if(!FS)return;const id=FS.id,k=KF[id+'|'+S.fsTF];if(!k){return
   const r=rowFor(id),m=MK[id]||{},ch=m.priceChangePercentage24h??0;
   $('#fsV').innerHTML=`<span class="big n">${price(a.cur)}</span><span class="n ${ch>=0?'up':'dn'}" style="font-size:13px">${pct(ch)} em 24 h</span>${r?`<span class="tag ${r.lab[1]}">Sinal do radar: ${r.lab[0]} ${r.score>0?'+':''}${r.score}</span>`:''}`;
   drawChart('F',id,a,r?{...r,cur:a.cur}:null);
-  $('#fsN').textContent=`Velas de ${({'15m':'15 minutos','1h':'1 hora','4h':'4 horas','12h':'12 horas','1d':'1 dia','1w':'1 semana'})[FTF[S.fsTF].iv]}. O sinal e as linhas de entrada, stop e alvos vêm do horizonte escolhido no Terminal (${S.horizon} dias). Tecla Esc para fechar.`}
+  $('#fsN').textContent=`Velas de ${({'15m':'15 minutos','1h':'1 hora','4h':'4 horas','12h':'12 horas','1d':'1 dia','1w':'1 semana'})[FTF[S.fsTF].iv]}. O sinal e as linhas de entrada, stop e alvos vêm do horizonte escolhido no Terminal (${S.horizon==='1'?'24 horas':S.horizon+' dias'}). Tecla Esc para fechar.`}
 $('.charts').addEventListener('click',e=>{const b=e.target.closest('[data-fs]');if(b)openFS(b.dataset.fs==='0'?sel:S.second)});
 $('#fsX').onclick=closeFS;$('#fs').addEventListener('click',e=>{if(e.target.id==='fs')closeFS()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&FS)closeFS()});
@@ -875,7 +896,7 @@ $('#simPlan').onclick=()=>{if(!PL)return;if(!ST.sim)simInit(fromCur(S.capital||1
   let n=0,msg='';rows.forEach(r=>{if(ST.sim.pos.some(p=>p.coin===r.id))return;const err=simBuy(r.id,r.val,r,!r.entryNow);if(err)msg=err;else n++});simSave();if(curView==='simulador')renderSim();toast(n?`${n} compra${n>1?'s':''} simulada${n>1?'s':''}. Vê o ecrã Simulador.`:(msg||'Essas moedas já estão no simulador.'))};
 
 /* performance */
-const KP={},PMAX={7:3,30:10,90:30};
+const KP={},PMAX={1:1,7:3,30:10,90:30};
 async function loadPerfK(){const coins=[...new Set((ST.perf||[]).filter(r=>!r.fin).map(r=>r.coin))];for(const c of coins){if(!CN[c])continue;try{const a=await bget(`/api/v3/klines?symbol=${bsym(c)}&interval=1h&limit=1000`);KP[c]={t:a.map(x=>x[0]),h:a.map(x=>+x[2]),l:a.map(x=>+x[3]),c:a.map(x=>+x[4])}}catch(e){}}if(coins.length)perfTick()}
 function perfEval(rec){const k=KP[rec.coin],live=MK[rec.coin]?.currentPrice;const R=rec.entry-rec.stop;let st=rec.lim?'pend':'open',half=false,stop=rec.stop,res=null,te=null;const exp=rec.t+PMAX[rec.hz||30]*864e5;
   const step=(hi,lo,cl,t)=>{if(res!=null)return;if(t>exp){const p=cl;res=half?.75+.5*(p-rec.entry)/R:(p-rec.entry)/R;st='exp';te=exp;return}
@@ -990,6 +1011,21 @@ function marquee(el,speed){let x=0,last=performance.now(),paused=false;const hos
   const step=t=>{const dt=Math.min(100,t-last);last=t;if(!paused&&!document.hidden){const half=el.scrollWidth/2;if(half>host.clientWidth*.3){x-=speed*dt/1000;if(-x>=half)x+=half;el.style.transform=`translateX(${x.toFixed(1)}px)`}else if(x){x=0;el.style.transform=''}}requestAnimationFrame(step)};requestAnimationFrame(step)}
 marquee($('#tape'),38);marquee($('#nin'),48);
 
+/* installable app (PWA) */
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+let instEvt=null;const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;if(!standalone())$('#inst').hidden=false});
+addEventListener('appinstalled',()=>{$('#inst').hidden=true;instEvt=null;toast('Radar Cripto instalado. Já o tens no ecrã principal.')});
+if(!standalone()&&isIOS)$('#inst').hidden=false;
+$('#inst').onclick=async()=>{if(instEvt){instEvt.prompt();const r=await instEvt.userChoice.catch(()=>null);if(r&&r.outcome==='accepted')$('#inst').hidden=true;instEvt=null;return}
+  $('#instSteps').innerHTML=isIOS?'<li>Abre este site no <b>Safari</b> (no iPhone, a instalação só funciona no Safari).</li><li>Carrega no botão <b>Partilhar</b> (o quadrado com a seta para cima), na barra de baixo ou de cima.</li><li>Desce na lista e escolhe <b>Adicionar ao ecrã principal</b>.</li><li>Confirma em <b>Adicionar</b>. O ícone NEXVAR aparece no ecrã principal.</li>':'<li>No <b>Chrome</b> ou <b>Edge</b>, abre o menu do browser (⋮).</li><li>Escolhe <b>Instalar app</b> ou <b>Adicionar ao ecrã principal</b>.</li><li>Confirma. O ícone NEXVAR aparece no ecrã principal ou na lista de apps.</li>';$('#instM').hidden=false};
+$('#instX').onclick=()=>{$('#instM').hidden=true};$('#instM').addEventListener('click',e=>{if(e.target.id==='instM')$('#instM').hidden=true});
+
+/* capital details toggle */
+function syncKpi(){const o=!!S.kpiOpen;$('#kpis').hidden=!o;$('#kpT').setAttribute('aria-expanded',o);$('#kpT').textContent=o?'Esconder ▴':'Detalhes ▾'}
+$('#kpT').onclick=()=>{S.kpiOpen=!S.kpiOpen;saveS();syncKpi()};
+
 /* views */
 const VIEWS=['terminal','alertas','noticias','simulador','desempenho','metodologia','manual'];
 function badge(){const b=$('#badge');b.hidden=!unread;b.textContent=unread>9?'9+':unread}
@@ -1058,7 +1094,7 @@ function syncControls(){
   $('#cap').value=S.capital;$('#cur').value=S.cur;$('#tick').value=String(S.tick);$('#email').value=S.email;
   $('#aOn').checked=S.alertsOn;$('#aNot').checked=S.notify;$('#aSig').checked=S.aSig;$('#aPos').checked=S.aPos;$('#aMove').checked=S.aMove;$('#aMoveV').value=S.move;
   $('#ejsBox').open=!(S.ejs.service&&S.ejs.template&&S.ejs.key);$('#ejsS').value=S.ejs.service;$('#ejsT').value=S.ejs.template;$('#ejsK').value=S.ejs.key;$('#ccK').value=S.ccKey;$('#aDaily').checked=!!S.daily.on;$('#aDailyT').value=S.daily.time||'08:00';
-  syncSeg();$('#chips').innerHTML=COINS.map(c=>`<button data-c="${c[0]}" aria-pressed="${S.coins.includes(c[0])}">${c[1]} <span class="mut">${c[2]}</span></button>`).join('');$('#pickN').textContent=S.coins.length+' moedas';
+  syncSeg();syncKpi();$('#chips').innerHTML=COINS.map(c=>`<button data-c="${c[0]}" aria-pressed="${S.coins.includes(c[0])}">${c[1]} <span class="mut">${c[2]}</span></button>`).join('');$('#pickN').textContent=S.coins.length+' moedas';
   const opts=COINS.map(c=>`<option value="${c[0]}">${c[1]} · ${c[2]}</option>`).join('');$('#pCoin').innerHTML=opts;$('#rCoin').innerHTML=opts;$('#pDate').value=today();renderLog();syncNF();
 }
 const rer=()=>{if(Object.keys(MK).length){compute()}};
