@@ -261,11 +261,11 @@ details.cfg summary{cursor:pointer;font-size:14px;font-weight:600;min-height:30p
 .news a{display:block;padding:12px 14px;border-bottom:1px solid var(--ln);color:inherit;text-decoration:none;font-size:15px}.news a:hover{background:var(--p2)}.news a span{display:block;font-size:12px;color:var(--mut);margin-top:3px}.news a:last-child{border:0}
 </style>
 <div class="view" id="v-noticias" hidden><div class="wrap">
-<div class="vh"><h1>Notícias do mercado</h1><p>Últimas manchetes (CryptoCompare). Abrem no site de origem, normalmente em inglês.</p></div>
+<div class="vh"><h1>Notícias do mercado</h1><p>Últimas manchetes de Cointelegraph, CoinDesk, Decrypt e Bitcoin Magazine. Abrem no site de origem, em inglês.</p></div>
 <div class="pan">
 <div class="ph"><h2 id="newsT">Todas as notícias</h2><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div style="width:220px"><select id="nf" aria-label="Filtrar notícias"></select></div></div></div>
 <div class="news" id="news"><div class="mut" style="padding:14px">A carregar notícias…</div></div>
-<div class="box" style="border-top:1px solid var(--ln)"><details class="cfg"><summary>Chave da API de notícias (opcional)</summary><div style="display:grid;gap:8px;margin-top:8px;max-width:520px"><p class="mut" style="margin:0;font-size:13px">Se as notícias não carregarem, cria uma chave gratuita em <a href="https://www.cryptocompare.com/cryptopian/api-keys" target="_blank" rel="noopener">cryptocompare.com</a> e cola-a aqui.</p><input id="ccK" placeholder="Chave da API"></div></details></div>
+<div class="box" style="border-top:1px solid var(--ln)"><details class="cfg"><summary>Fonte extra de notícias (opcional)</summary><div style="display:grid;gap:8px;margin-top:8px;max-width:520px"><p class="mut" style="margin:0;font-size:13px">Se as fontes principais falharem, o radar usa a CryptoCompare. Para isso, cria uma chave gratuita em <a href="https://www.cryptocompare.com/cryptopian/api-keys" target="_blank" rel="noopener">cryptocompare.com</a> e cola-a aqui.</p><input id="ccK" placeholder="Chave da API"></div></details></div>
 </div>
 </div></div>
 
@@ -540,17 +540,32 @@ const chartRO=new ResizeObserver(()=>{if(PL&&curView==='terminal'){if(A[sel])dra
 
 /* news */
 let NEWS=[],newsErr=null,nfTok=0;
-async function fetchNews(cat){const u=`https://min-api.cryptocompare.com/data/v2/news/?lang=EN${cat?'&categories='+encodeURIComponent(cat):''}${S.ccKey?'&api_key='+encodeURIComponent(S.ccKey):''}`;const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(!Array.isArray(j.Data))throw new Error(j.Message||'resposta inesperada');return j.Data.filter(x=>/^https:\/\//.test(x.url||'')).slice(0,25).map(x=>({title:x.title,url:x.url,source:x.source_info?.name||x.source||'',postedAt:(x.published_on||0)*1000}))}
-async function loadGlobalNews(){try{NEWS=await fetchNews('');newsErr=null}catch(e){newsErr='Não foi possível carregar as notícias'+(S.ccKey?'.':'. Experimenta indicar uma chave gratuita no ecrã Notícias.')}renderNewsBar();if(curView==='noticias'&&!$('#nf').value)renderNewsList(NEWS,newsErr)}
+const FEEDS=[['Cointelegraph','https://cointelegraph.com/rss'],['CoinDesk','https://www.coindesk.com/arc/outboundfeeds/rss/'],['Decrypt','https://decrypt.co/feed'],['Bitcoin Magazine','https://bitcoinmagazine.com/.rss/full/']];
+const KW={bitcoin:['bitcoin','btc'],ethereum:['ethereum','ether','eth'],solana:['solana','sol'],binancecoin:['bnb','binance'],ripple:['xrp','ripple'],cardano:['cardano','ada'],dogecoin:['dogecoin','doge'],chainlink:['chainlink','link'],'avalanche-2':['avalanche','avax'],polkadot:['polkadot','dot'],tron:['tron','trx'],sui:['sui'],litecoin:['litecoin','ltc'],near:['near protocol','near']};
+const dec=t=>{try{return new DOMParser().parseFromString(String(t||''),'text/html').documentElement.textContent.trim()}catch(e){return String(t||'')}};
+const tmo=(ms)=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
+async function feed([name,url]){
+  try{const r=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(url),{signal:tmo(9000)});const j=await r.json();if(j.status!=='ok'||!Array.isArray(j.items))throw 0;
+    return j.items.map(x=>({title:dec(x.title),url:x.link,source:name,postedAt:Date.parse(String(x.pubDate||'').replace(' ','T')+'Z')||0}))}
+  catch(e){const r=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(url),{signal:tmo(9000)});const xml=new DOMParser().parseFromString(await r.text(),'text/xml');
+    return[...xml.querySelectorAll('item')].slice(0,20).map(it=>({title:dec(it.querySelector('title')?.textContent),url:(it.querySelector('link')?.textContent||'').trim(),source:name,postedAt:Date.parse(it.querySelector('pubDate')?.textContent||'')||0}))}
+}
+async function fetchCC(cat){const u=`https://min-api.cryptocompare.com/data/v2/news/?lang=EN${cat?'&categories='+encodeURIComponent(cat):''}&api_key=${encodeURIComponent(S.ccKey)}`;const r=await fetch(u);const j=await r.json();if(!Array.isArray(j.Data))throw new Error(j.Message||'');return j.Data.map(x=>({title:dec(x.title),url:x.url,source:x.source_info?.name||x.source||'',postedAt:(x.published_on||0)*1000}))}
+let FEEDCACHE=null,feedAt=0;
+async function allFeeds(){if(FEEDCACHE&&Date.now()-feedAt<5e5)return FEEDCACHE;const res=await Promise.allSettled(FEEDS.map(feed));let a=res.flatMap(r=>r.status==='fulfilled'?r.value:[]);
+  if(!a.length&&S.ccKey){try{a=await fetchCC('')}catch(e){}}
+  if(!a.length)throw new Error('sem notícias');const seen=new Set();a=a.filter(x=>x.title&&/^https:\/\//.test(x.url||'')&&!seen.has(x.title.toLowerCase())&&seen.add(x.title.toLowerCase())).sort((x,y)=>y.postedAt-x.postedAt);FEEDCACHE=a;feedAt=Date.now();return a}
+async function fetchNews(coin){const a=await allFeeds();if(!coin)return a.slice(0,30);const kw=KW[coin]||[sym(coin).toLowerCase()];const re=new RegExp('\\b('+kw.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\\b','i');return a.filter(x=>re.test(x.title)).slice(0,30)}
+async function loadGlobalNews(){try{NEWS=await fetchNews('');newsErr=null}catch(e){newsErr='Não foi possível carregar as notícias neste momento. Volto a tentar daqui a 10 minutos.'}renderNewsBar();if(curView==='noticias'&&!$('#nf').value)renderNewsList(NEWS,newsErr)}
 function renderNewsBar(){const el=$('#nin');if(newsErr&&!NEWS.length){el.innerHTML=`<span class="mut" style="padding:0 16px;font-size:13px">${esc(newsErr)}</span>`;el.style.animation='none';return}if(!NEWS.length)return;
   const one=NEWS.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}<span>${esc(x.source)} · ${esc(x.postedAt?new Date(x.postedAt).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'')}</span></a>`).join('');el.innerHTML=one+one;el.style.animation='';requestAnimationFrame(()=>{el.style.animationDuration=Math.max(40,el.scrollWidth/2/45)+'s'})}
 function renderNewsList(arr,err){$('#news').innerHTML=err&&!arr.length?`<div class="mut" style="padding:14px">${esc(err)}</div>`:arr.length?arr.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}<span>${esc(x.source)} · ${esc(x.postedAt?dt(x.postedAt):'')}</span></a>`).join(''):'<div class="mut" style="padding:14px">Sem notícias recentes.</div>'}
 async function showNewsList(){const f=$('#nf').value,tok=++nfTok;$('#newsT').textContent=f?'Notícias · '+nm(f):'Todas as notícias';
   if(!f){if(!NEWS.length&&!newsErr){$('#news').innerHTML='<div class="mut" style="padding:14px">A carregar notícias…</div>';await loadGlobalNews()}else renderNewsList(NEWS,newsErr);return}
-  $('#news').innerHTML='<div class="mut" style="padding:14px">A carregar notícias…</div>';try{const a=await fetchNews(sym(f));if(tok===nfTok)renderNewsList(a)}catch(e){if(tok===nfTok)renderNewsList([],'Não foi possível carregar as notícias desta moeda.')}}
+  $('#news').innerHTML='<div class="mut" style="padding:14px">A carregar notícias…</div>';try{const a=await fetchNews(f);if(tok===nfTok)renderNewsList(a)}catch(e){if(tok===nfTok)renderNewsList([],'Não foi possível carregar as notícias desta moeda.')}}
 function syncNF(){const v=$('#nf').value;$('#nf').innerHTML='<option value="">Todas as notícias</option>'+S.coins.map(c=>`<option value="${c}">${esc(nm(c))} (${esc(sym(c))})</option>`).join('');$('#nf').value=S.coins.includes(v)?v:''}
 $('#nf').addEventListener('change',showNewsList);
-$('#ccK').addEventListener('change',e=>{S.ccKey=e.target.value.trim();saveS();NEWS=[];newsErr=null;loadGlobalNews();if(curView==='noticias')showNewsList()});
+$('#ccK').addEventListener('change',e=>{S.ccKey=e.target.value.trim();saveS();NEWS=[];FEEDCACHE=null;newsErr=null;loadGlobalNews();if(curView==='noticias')showNewsList()});
 
 /* views */
 const VIEWS=['terminal','alertas','noticias','metodologia'];
@@ -604,7 +619,7 @@ async function mail(subject,items,manual){
   m.innerHTML='<span class="mut">A enviar e-mail…</span>';
   try{const r=await fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service_id:e.service,template_id:e.template,user_id:e.key,template_params:{to_email:to,email:to,user_email:to,to:to,recipient:to,reply_to:to,subject:String(subject).slice(0,200),message:items.join('\n\n'),html:mailHtml(items)}})});
     const t=await r.text();if(!r.ok)throw new Error(t||('HTTP '+r.status));
-    m.innerHTML=`<span class="up">E-mail enviado para ${esc(to)} às ${hms(Date.now())}. Se não o vires, procura no Spam.</span>`;if(!manual){logA('E-mail de alerta enviado.');save();renderLog()}}
+    m.innerHTML=`<span class="up">O EmailJS aceitou o e-mail para ${esc(to)} às ${hms(Date.now())}.</span><br><span class="dim">Se chegar a outro endereço, o campo To Email do modelo no EmailJS não está como {{to_email}}.</span>`;if(!manual){logA('E-mail de alerta enviado.');save();renderLog()}}
   catch(err){const s=String(err.message||err).slice(0,200);const hint=/public key|user id/i.test(s)?'A Public Key não está correta.':/service/i.test(s)?'O Service ID não está correto ou o serviço não está ligado.':/template/i.test(s)?'O Template ID não está correto.':/limit|quota/i.test(s)?'Atingiste o limite de envios do teu plano EmailJS.':/Failed to fetch|NetworkError/i.test(s)?'Sem ligação ao EmailJS. Verifica a internet.':'O EmailJS recusou o envio.';
     m.innerHTML=`<span class="dn">${esc(hint)}</span><br><span class="dim">Detalhe: ${esc(s)}</span>`;if(!manual){logA('Falha ao enviar e-mail de alerta.');save();renderLog()}}
 }
