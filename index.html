@@ -70,7 +70,7 @@ table{border-collapse:collapse;width:100%}th,td{padding:8px 12px;text-align:righ
 <style>
 .tape{border-bottom:1px solid var(--ln);background:var(--p1);overflow:hidden;white-space:nowrap;height:36px;display:flex;align-items:center}
 .tape-in{display:inline-flex;gap:28px;padding-left:20px;animation:tape 60s linear infinite}.tape:hover .tape-in{animation-play-state:paused}
-.tape-in>*,.tk>*{flex:none}.tk{display:inline-flex;gap:8px;align-items:baseline;font-size:13px;cursor:pointer;padding:2px 4px;border-radius:4px}.tk b{font-weight:600}
+.tape-in>*,.tk>*{flex:none}.tkl b{color:var(--acc);font-size:12px;font-weight:600;padding:2px 8px;border:1px solid rgba(91,140,255,.4);border-radius:4px}.tk{display:inline-flex;gap:8px;align-items:baseline;font-size:13px;cursor:pointer;padding:2px 4px;border-radius:4px}.tk b{font-weight:600}
 </style>
 <div class="tape" aria-label="Cotações"><div class="tape-in" id="tape"></div></div>
 
@@ -435,7 +435,7 @@ let sT=null;const saveS=()=>{clearTimeout(sT);sT=setTimeout(save,300)};const sav
 const toCur=u=>S.cur==='EUR'?u/S.fx:u,fromCur=v=>S.cur==='EUR'?v*S.fx:v;
 const nf=d=>new Intl.NumberFormat('pt-PT',{style:'currency',currency:S.cur,minimumFractionDigits:d,maximumFractionDigits:d});
 const money=u=>nf(Math.abs(toCur(u))>=100?0:2).format(toCur(u));
-const dg=v=>{const a=Math.abs(v);return a>=1000?0:a>=10?2:a>=1?3:a>=.01?4:6};
+const dg=v=>{const a=Math.abs(v);return a>=1000?0:a>=10?2:a>=1?3:a>=.01?4:Math.min(10,Math.ceil(-Math.log10(a||1e-10))+3)};
 const price=u=>nf(dg(toCur(u))).format(toCur(u));
 const num=u=>{const v=toCur(u);return v.toLocaleString('pt-PT',{minimumFractionDigits:dg(v),maximumFractionDigits:dg(v)})};
 const big=u=>{const v=toCur(u),s=S.cur==='EUR'?' €':' $';return v>=1e12?(v/1e12).toLocaleString('pt-PT',{maximumFractionDigits:2})+' biliões'+s:(v/1e9).toLocaleString('pt-PT',{maximumFractionDigits:1})+' mil M'+s};
@@ -514,12 +514,15 @@ async function loadKlines(force){
   const work=async()=>{while(q.length){const id=q.shift();try{const a=await bget(`/api/v3/klines?symbol=${bsym(id)}&interval=${h.iv}&limit=${h.lim}`);K[id+'|'+S.horizon]={t:a.map(x=>x[0]),o:a.map(x=>+x[1]),h:a.map(x=>+x[2]),l:a.map(x=>+x[3]),c:a.map(x=>+x[4]),v:a.map(x=>+x[7]),_t:Date.now()}}catch(e){}}};
   await Promise.all([work(),work(),work()]);dirty=true;
 }
+let TOP=[],TK={},topKey='';const STABLE=new Set(['USDC','FDUSD','TUSD','BUSD','USDP','DAI','EUR','AEUR','USD1','PYUSD','XUSD','RLUSD','USDE','BFUSD','EURI','GBP','TRY','BRL','ARS','JPY','MXN','PLN','RON','ZAR','UAH','COP','CZK','IDR']);
+async function loadTop(){try{const a=await bget('/api/v3/ticker/24hr?type=MINI');const L=a.filter(t=>t.symbol.endsWith('USDT')&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(t.symbol)).map(t=>({b:t.symbol.slice(0,-4),c:+t.lastPrice,o:+t.openPrice,qv:+t.quoteVolume})).filter(t=>t.b&&!STABLE.has(t.b)&&t.c>0).sort((x,y)=>y.qv-x.qv).slice(0,15);
+  L.forEach(t=>{TK[t.b]={c:t.c,o:t.o}});TOP=L.map(t=>t.b);const k=TOP.join(',');if(k!==topKey){topKey=k;if(wsOpen)connectWS()}dirty=true}catch(e){}}
 function connectWS(){
   try{if(ws){ws.onclose=null;ws.close()}}catch(e){}
-  const streams=[...ids().map(id=>bsym(id).toLowerCase()+'@miniTicker'),'eurusdt@miniTicker'].join('/');
+  const streams=[...new Set([...ids().map(id=>bsym(id).toLowerCase()+'@miniTicker'),...TOP.map(b=>b.toLowerCase()+'usdt@miniTicker'),'eurusdt@miniTicker'])].join('/');
   try{ws=new WebSocket(BWS+streams)}catch(e){wsOpen=false;schedulePoll();return}
   ws.onopen=()=>{wsOpen=true;wsTry=0;setLive('on')};
-  ws.onmessage=ev=>{try{const d=JSON.parse(ev.data).data;if(!d||!d.s)return;const c=+d.c,o=+d.o;if(d.s==='EURUSDT'){if(c>.5&&c<2)S.fx=c;return}const id=BS[d.s];if(!id)return;const m=MK[id]||{};MK[id]={...m,currentPrice:c,open:o,priceChangePercentage24h:o?(c/o-1)*100:m.priceChangePercentage24h,high:+d.h,low:+d.l,qv:+d.q};lastData=Date.now();dirty=true}catch(e){}};
+  ws.onmessage=ev=>{try{const d=JSON.parse(ev.data).data;if(!d||!d.s)return;const c=+d.c,o=+d.o;if(d.s==='EURUSDT'){if(c>.5&&c<2)S.fx=c;return}if(d.s.endsWith('USDT')){const b=d.s.slice(0,-4);if(TK[b]||TOP.includes(b)){TK[b]={c,o};dirty=true}}const id=BS[d.s];if(!id)return;const m=MK[id]||{};MK[id]={...m,currentPrice:c,open:o,priceChangePercentage24h:o?(c/o-1)*100:m.priceChangePercentage24h,high:+d.h,low:+d.l,qv:+d.q};lastData=Date.now();dirty=true}catch(e){}};
   ws.onclose=()=>{wsOpen=false;setLive('poll');clearTimeout(wsT);wsTry++;wsT=setTimeout(connectWS,Math.min(60,2**wsTry)*1000)};
   ws.onerror=()=>{try{ws.close()}catch(e){}};
 }
@@ -539,10 +542,12 @@ function compute(){
 function renderAll(){renderTape();if(curView!=='terminal')return;renderSummary();renderWL();renderPlan();renderDetail();renderPos()}
 const fl=id=>{const a=shown[id],b=MK[id]?.currentPrice;return a==null||b==null||a===b?'':b>a?'fu':'fd'};
 let tapeKey='';
+let tapePrev={};
 function renderTape(){
-  const list=ids().filter(id=>MK[id]);const key=list.join(',');
-  if(key!==tapeKey){tapeKey=key;const one=list.map(id=>`<span class="tk" data-id="${esc(id)}"><b>${esc(sym(id))}</b><span class="n" data-tp></span><span class="n" data-tc></span></span>`).join('');$('#tape').innerHTML=one+one}
-  $$('#tape .tk').forEach(el=>{const m=MK[el.dataset.id];if(!m)return;const p=el.querySelector('[data-tp]'),c=el.querySelector('[data-tc]');const t=num(m.currentPrice);if(p.textContent!==t){p.textContent=t;const f=fl(el.dataset.id);if(f){p.classList.remove('fu','fd');void p.offsetWidth;p.classList.add(f)}}const ch=m.priceChangePercentage24h??0;c.textContent=pct(ch);c.className='n '+(ch>=0?'up':'dn')});
+  if(!TOP.length){const list=ids().filter(id=>MK[id]);if(!list.length)return;TOP.length=0;list.forEach(id=>{TK[sym(id)]={c:MK[id].currentPrice,o:MK[id].open||MK[id].currentPrice/(1+(MK[id].priceChangePercentage24h||0)/100)}});var L=list.map(sym)}else var L=TOP;
+  const key=L.join(',');if(key!==tapeKey){tapeKey=key;const one=`<span class="tk tkl"><b>Top 15 · volume 24 h</b></span>`+L.map((b,i)=>`<span class="tk" data-b="${esc(b)}"><span class="dim n">${i+1}</span><b>${esc(b)}</b><span class="n" data-tp></span><span class="n" data-tc></span></span>`).join('');$('#tape').innerHTML=one+one}
+  $$('#tape .tk[data-b]').forEach(el=>{const b=el.dataset.b,t=TK[b];if(!t)return;const p=el.querySelector('[data-tp]'),c=el.querySelector('[data-tc]');const tx=num(t.c);if(p.textContent!==tx){const prev=tapePrev[b];p.textContent=tx;if(prev!=null&&prev!==t.c){p.classList.remove('fu','fd');void p.offsetWidth;p.classList.add(t.c>prev?'fu':'fd')}}const ch=t.o?(t.c/t.o-1)*100:0;c.textContent=pct(ch);c.className='n '+(ch>=0?'up':'dn')});
+  L.forEach(b=>{if(TK[b])tapePrev[b]=TK[b].c});
 }
 function renderSummary(){
   const{rows,cap,inv,held,avail,exRisk}=PL,res=Math.max(0,avail-inv),nb=rows.filter(r=>r.buy).length,loss=rows.reduce((s,r)=>s+r.loss,0)+exRisk,g1=rows.reduce((s,r)=>s+r.g1,0);
@@ -912,7 +917,7 @@ document.addEventListener('click',e=>{const d=$('#pick');if(d.open&&!d.contains(
 $('#hd1').addEventListener('change',e=>{if(e.target.id!=='sec2')return;S.second=e.target.value;saveS();hov[1]=null;if(!K[S.second+'|'+S.horizon])loadKlines().then(()=>compute());else rer()});
 const pickSel=id=>{sel=id;hov[0]=null;rer();const c=MK[id]?.currentPrice;$('#pCoin').value=id;if(c)$('#pPrice').value=+toCur(c).toPrecision(6)};
 $('#wl').addEventListener('click',e=>{const r=e.target.closest('[data-id]');if(r)pickSel(r.dataset.id)});
-$('#tape').addEventListener('click',e=>{const r=e.target.closest('[data-id]');if(r&&A[r.dataset.id]){location.hash='terminal';pickSel(r.dataset.id)}});
+$('#tape').addEventListener('click',e=>{const r=e.target.closest('[data-b]');if(!r)return;const b=r.dataset.b,ex=COINS.find(c=>c[1]===b);if(ex&&A[ex[0]]){location.hash='terminal';pickSel(ex[0]);return}if(S.coins.length>=12){toast(`${b} não está nos teus mercados (máximo de 12).`);return}const id=addCustom(b);if(id.startsWith('x-')&&!S.custom.includes(b))S.custom.push(b);if(!S.coins.includes(id))S.coins.push(id);saveS();syncControls();toast(`${b} adicionado aos teus mercados.`);clearTimeout(chipT);chipT=setTimeout(resub,400)});
 $('#planBody').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(!r)return;pickSel(r.dataset.id);$('.term').scrollIntoView({behavior:'smooth',block:'start'})});
 ['#wl','#planBody'].forEach(s=>$(s).addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.closest('[data-id]');if(r)r.click()}}));
 $('#refresh').onclick=()=>{pollTicker();loadGlobal();loadKlines(true).then(()=>compute());if(!wsOpen)connectWS()};
@@ -967,8 +972,9 @@ addEventListener('storage',e=>{if(e.key===KEY){load();syncControls();rer()}});
 if(location.hash.startsWith('#importar=')){try{const b=location.hash.slice(10).replace(/-/g,'+').replace(/_/g,'/');const txt=decodeURIComponent(escape(atob(b+'==='.slice((b.length+3)%4))));const before=POS.length;doImport(txt);const n=POS.length-before;setTimeout(()=>toast(n>0?`${n} ${n>1?'posições adicionadas':'posição adicionada'} a "As minhas posições".`:'Essas posições já estavam no radar.'),800)}catch(e){setTimeout(()=>toast('O link de importação não é válido.'),800)}history.replaceState(null,'',location.pathname+location.search+'#terminal')}
 if(location.hash.startsWith('#sync=')){try{const b=location.hash.slice(6).replace(/-/g,'+').replace(/_/g,'/');const tok=atob(b+'==='.slice((b.length+3)%4));if(/^(ghp_|github_pat_|gho_)/.test(tok)&&tok!==SY.tok){SY={tok,gist:'',base:0,at:0,err:''};saveSY();SY._connect=true}}catch(e){}history.replaceState(null,'',location.pathname+location.search+'#terminal')}
 syncControls();route();renderSync();setLive('','A ligar à Binance…');scheduleFrame();schedulePoll();
+loadTop();
 (async()=>{if(!SY.tok)unlockFlow();else{await Promise.race([syncNow(SY._connect?'connect':undefined),sleep(8000)]);delete SY._connect}connectWS();await pollTicker();await loadKlines(true);compute();loadGlobal();loadGlobalNews();
-  setInterval(()=>{loadKlines();loadPerfK()},12e4);loadPerfK();setInterval(loadGlobal,3e5);setInterval(loadGlobalNews,6e5);})();
+  setInterval(()=>{loadKlines();loadPerfK()},12e4);loadPerfK();setInterval(loadGlobal,3e5);setInterval(loadGlobalNews,6e5);setInterval(loadTop,6e5);})();
 }
 </script>
 </body>
