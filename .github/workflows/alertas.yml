@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       modo:
-        description: 'normal = verificação habitual; teste = verifica sem enviar nem gravar; email = envia um e-mail de teste'
+        description: 'normal = verificação habitual; teste = verifica sem enviar nem gravar; email = envia um e-mail de teste; diagnostico = mostra as opções ativas e os sinais'
         type: choice
-        options: [normal, teste, email]
+        options: [normal, teste, email, diagnostico]
         default: normal
 
 permissions:

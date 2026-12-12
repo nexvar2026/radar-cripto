@@ -8,7 +8,7 @@ const TOKEN = process.env.SYNC_TOKEN;
 const EJS_PRIVATE = (process.env.EMAILJS_PRIVATE_KEY || '').trim().replace(/^['"]|['"]$/g, '');
 const MODE = process.env.MODE || 'normal';
 const DRY = process.env.DRY_RUN === '1' || MODE === 'teste';
-const FORCE = MODE === 'teste' || MODE === 'email';
+const FORCE = MODE === 'teste' || MODE === 'email' || MODE === 'diagnostico';
 const log = (...a) => console.log('[radar]', ...a);
 if (!TOKEN) { log('Falta o segredo SYNC_TOKEN no repositório. Nada a fazer.'); process.exit(0); }
 
@@ -140,6 +140,15 @@ async function main() {
   const tot = rows.reduce((s, r) => s + r.val, 0), max = Math.max(0, Math.min(avail, cap * P.tot - held)); if (tot > max) { const f2 = tot ? max / tot : 0; rows.forEach(r => r.val *= f2); }
   rows.forEach(r => { r.buy = r.ok && r.val > .01; r.act = r.ok ? (r.buy ? (r.held ? 'Reforçar' : (r.entryNow ? 'Comprar agora' : 'Ordem com limite')) : (r.held ? 'Manter posição' : 'Sem capital disponível')) : r.score > -20 ? (r.held ? 'Manter posição' : 'Aguardar') : r.score > -50 ? 'Reduzir' : 'Evitar / vender'; });
 
+  if (MODE === 'diagnostico') {
+    const e = S.ejs || {}, ago = t => t ? Math.round((NOW - t) / 60e3) + ' min' : 'nunca';
+    log('Definições: e-mail', S.email ? 'definido' : 'EM FALTA', '| EmailJS', e.service && e.template && e.key ? 'ligado' : 'EM FALTA', '| alertas automáticos por e-mail', S.alertsOn ? 'LIGADO' : 'DESLIGADO', '| mudança de sinal', S.aSig !== false ? 'ligado' : 'desligado', '| posições', S.aPos !== false ? 'ligado' : 'desligado', '| movimento 24h', S.aMove !== false ? `ligado (${S.move || 8} %)` : 'desligado', '| resumo diário', S.daily && S.daily.on ? `ligado às ${S.daily.time}` : 'desligado');
+    log('Perfil', S.profile, '| horizonte', S.horizon, '| moedas', S.coins.map(sym).join(','), '| browser ativo há', ago(ST.alive), '| última verificação automática há', ago(ST.wlast));
+    rows.forEach(r => log(`Sinal ${sym(r.id)}: agora ${r.lab[0]} (${r.score}) · último registado ${ST.last[r.id] || '—'}${ST.wpend && ST.wpend[r.id] ? ' · a confirmar ' + ST.wpend[r.id].l : ''}`));
+    const sig = (ST.log || []).filter(l => /sinal passou/.test(l.m)), mails = (ST.log || []).filter(l => /E-mail de alerta enviado/.test(l.m)), fails = (ST.log || []).filter(l => /Falha ao enviar/.test(l.m));
+    log(`Histórico: ${(ST.log || []).length} registos · mudanças de sinal ${sig.length} (última há ${ago(sig[0]?.t)}) · e-mails de alerta enviados ${mails.length} (último há ${ago(mails[0]?.t)}) · falhas de envio ${fails.length}`);
+    return;
+  }
   if (MODE === 'email') {
     const e = S.ejs || {};
     if (!S.email || !e.service || !e.template || !e.key) { log('E-mail não configurado no site.'); return; }
