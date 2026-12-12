@@ -92,6 +92,7 @@ details.pick{position:relative}details.pick summary{list-style:none;min-height:3
 
 <style>
 .sum{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:2px 0 12px}
+.hrow{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}.hrow h1{flex:1 1 420px}.pnl{text-align:right;line-height:1.1}.pnl span{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}.pnl b{font-family:'IBM Plex Mono',monospace;font-size:clamp(22px,2.4vw,30px);font-weight:600;letter-spacing:-.02em}.pnl em{font-style:normal;font-family:'IBM Plex Mono',monospace;font-size:15px;margin-left:8px}@media(max-width:600px){.pnl{text-align:left}}
 .sum h1{font-size:clamp(19px,2.1vw,26px);letter-spacing:-.015em}
 .kp{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--ln);border-radius:8px;background:var(--p1);overflow:hidden}@media(max-width:900px){.kp{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:560px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kp div{padding:8px 16px;border-right:1px solid var(--ln)}.kp div:last-child{border-right:0}.kp span{display:block;font-size:12px;color:var(--mut)}.kp b{font-size:16px;font-weight:500}
@@ -99,7 +100,7 @@ details.pick{position:relative}details.pick summary{list-style:none;min-height:3
 .leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut);margin-top:6px}.leg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
 </style>
 <div class="wrap"><div class="sum">
-<div><p class="mut" id="regime" style="margin:0 0 6px;font-size:13px">A analisar o mercado…</p><h1 id="headline">A preparar o teu plano de trading</h1><div class="alloc" id="alloc"></div><div class="leg" id="leg"></div></div>
+<div><p class="mut" id="regime" style="margin:0 0 6px;font-size:13px">A analisar o mercado…</p><div class="hrow"><h1 id="headline">A preparar o teu plano de trading</h1><div class="pnl" id="pnl" hidden></div></div><div class="alloc" id="alloc"></div><div class="leg" id="leg"></div></div>
 <div class="kp" id="kpis"></div>
 </div></div>
 
@@ -531,6 +532,7 @@ function renderSummary(){
   const{rows,cap,inv,held,avail,exRisk}=PL,res=Math.max(0,avail-inv),nb=rows.filter(r=>r.buy).length,loss=rows.reduce((s,r)=>s+r.loss,0)+exRisk,g1=rows.reduce((s,r)=>s+r.g1,0);
   const gc=G?.marketCapChangePercentage24hUsd;
   $('#regime').innerHTML=`<span class="tag ${regime.k==='up'?'up':regime.k==='down'?'dn':'mid'}">${regimeName()[0].toUpperCase()+regimeName().slice(1)}</span> <span style="margin-left:8px">${G?`Capitalização ${esc(big(G.totalMarketCapUsd))} <span class="${gc>=0?'up':'dn'}">${pct(gc)}</span> · Volume ${esc(big(G.totalVolumeUsd))} · Domínio BTC ${G.btcDominancePct.toLocaleString('pt-PT',{maximumFractionDigits:1})} %`:''}${S.cur==='EUR'?` · 1 € = ${S.fx.toLocaleString('pt-PT',{maximumFractionDigits:4})} $`:''}</span>`;
+  {const el=$('#pnl'),pl=PL.heldVal-held;if(held>0){const c=pl>=0?'up':'dn';el.hidden=false;el.innerHTML=`<span>Ganho atual das tuas posições</span><b class="${c}">${pl>=0?'+':'−'}${money(Math.abs(pl))}</b><em class="${c}">${pct(pl/held*100)}</em>`}else el.hidden=true}
   $('#headline').textContent=rows.length?(avail<=0?`Capital todo investido: ${money(held)} em posições, sem margem para novas entradas`:nb?`${nb} de ${rows.length} mercados com entrada válida: investir ${money(inv)} e guardar ${money(res)}`:`Sem entradas válidas agora: manter os ${money(avail)} disponíveis em reserva`):'A preparar o teu plano de trading';
   $('#kpis').innerHTML=[['Capital',money(cap)],['Já investido',money(held)],['Disponível',money(avail)],['Investir agora',money(inv)],['Fica em reserva',money(res)],['Risco máximo',`<span class="dn">−${money(loss)}</span>`],['Ganho no alvo 1',`<span class="up">+${money(g1)}</span>`]].map(([s,b])=>`<div><span>${s}</span><b class="n">${b}</b></div>`).join('');
   const hs=Object.entries(PL.byHeld).map(([c,v])=>({c,v,k:'h'})),ps=rows.filter(r=>r.val>0).map(r=>({c:r.id,v:r.val,k:'p'})),base=Math.max(cap,held+inv)||1;
