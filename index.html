@@ -56,7 +56,7 @@ table{border-collapse:collapse;width:100%}th,td{padding:8px 12px;text-align:righ
 @media(max-width:900px){.nav{order:9;width:100%;margin:0 0 6px;overflow-x:auto;flex-wrap:nowrap}.nav a{flex:none}}
 </style>
 <header class="bar"><div class="wrap">
-<div class="logo"><img src="logo.png" alt="NEXVAR" width="169" height="30" style="display:block;height:30px;width:auto"><span class="lsep" aria-hidden="true"></span><span>Radar Cripto</span></div>
+<div class="logo"><img src="logo.png" alt="NEXVAR" width="203" height="36" style="display:block;height:36px;width:auto"><span class="lsep" aria-hidden="true"></span><span>Radar Cripto</span></div>
 <nav class="nav" id="nav" aria-label="Menu"><a href="#terminal" data-v="terminal">Terminal</a><a href="#alertas" data-v="alertas">Alertas<span class="badge" id="badge" hidden></span></a><a href="#noticias" data-v="noticias">Notícias</a><a href="#simulador" data-v="simulador">Simulador</a><a href="#desempenho" data-v="desempenho">Desempenho</a><a href="#metodologia" data-v="metodologia">Como decide</a></nav>
 <div class="live"><span class="dot" id="dot"></span><span id="stat">A ligar…</span></div>
 <label for="tick" style="margin:0" class="mut">Atualizar ecrã a cada</label>
@@ -92,7 +92,7 @@ details.pick{position:relative}details.pick summary{list-style:none;min-height:3
 .sum h1{font-size:clamp(19px,2.1vw,26px);letter-spacing:-.015em}
 .kp{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--ln);border-radius:8px;background:var(--p1);overflow:hidden}@media(max-width:900px){.kp{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:560px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kp div{padding:8px 16px;border-right:1px solid var(--ln)}.kp div:last-child{border-right:0}.kp span{display:block;font-size:12px;color:var(--mut)}.kp b{font-size:16px;font-weight:500}
-.alloc{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--p3);margin-top:8px}.alloc i{height:100%;display:block}
+.alloc{display:flex;height:20px;border-radius:4px;overflow:hidden;background:var(--p3);margin-top:8px}.alloc i{height:100%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:clip;font-family:'IBM Plex Mono',monospace;letter-spacing:-.02em}
 .leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut);margin-top:6px}.leg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
 </style>
 <div class="wrap"><div class="sum">
@@ -532,7 +532,8 @@ function renderSummary(){
   $('#kpis').innerHTML=[['Capital',money(cap)],['Já investido',money(held)],['Disponível',money(avail)],['Investir agora',money(inv)],['Fica em reserva',money(res)],['Risco máximo',`<span class="dn">−${money(loss)}</span>`],['Ganho no alvo 1',`<span class="up">+${money(g1)}</span>`]].map(([s,b])=>`<div><span>${s}</span><b class="n">${b}</b></div>`).join('');
   const hs=Object.entries(PL.byHeld).map(([c,v])=>({c,v,k:'h'})),ps=rows.filter(r=>r.val>0).map(r=>({c:r.id,v:r.val,k:'p'})),base=Math.max(cap,held+inv)||1;
   const CI='#16c784',CS='#5b8cff',sep='box-shadow:inset -2px 0 0 #10141b';
-  $('#alloc').innerHTML=hs.map(x=>`<i title="${esc(sym(x.c))}: já investido ${esc(money(x.v))}" style="width:${x.v/base*100}%;background:${CI};${sep}"></i>`).join('')+ps.map(x=>`<i title="${esc(sym(x.c))}: sugerido ${esc(money(x.v))}" style="width:${x.v/base*100}%;background:${CS};${sep}"></i>`).join('')+`<i title="Reserva ${esc(money(res))}" style="width:${res/base*100}%;background:#3a4456"></i>`;
+  const lbl=(x,w)=>w>9?`${esc(sym(x.c))} ${esc(money(x.v))}`:w>3.5?esc(sym(x.c)):'';
+  $('#alloc').innerHTML=hs.map(x=>{const w=x.v/base*100;return`<i title="${esc(sym(x.c))}: já investido ${esc(money(x.v))}" style="width:${w}%;background:${CI};${sep};color:#05261a">${lbl(x,w)}</i>`}).join('')+ps.map(x=>{const w=x.v/base*100;return`<i title="${esc(sym(x.c))}: comprar ${esc(money(x.v))}" style="width:${w}%;background:${CS};${sep}">${w>9?'Comprar ':''}${lbl(x,w)}</i>`}).join('')+(res>0?`<i title="Reserva ${esc(money(res))}" style="width:${res/base*100}%;background:#3a4456;color:var(--mut)">${res/base*100>9?'Reserva':''}</i>`:'');
   const grp=(lab,c,arr)=>`<span style="color:var(--ink);font-weight:600"><i style="background:${c}"></i>${lab}</span>${arr.length?arr.map(x=>`<span>${esc(sym(x.c))} <span class="n">${money(x.v)}</span></span>`).join(''):'<span>nada</span>'}`;
   $('#leg').innerHTML=grp('Já investido:',CI,hs)+'<span style="width:12px"></span>'+grp('Sugerido agora (ainda não comprado):',CS,ps)+`<span style="width:12px"></span><span><i style="background:#3a4456"></i>Reserva <span class="n">${money(res)}</span></span>`;
   $('#planNote').textContent=`Disponível ${money(avail)} de ${money(cap)}${held?` (${money(held)} já investidos nas tuas posições)`:''} · ${PROF[S.profile].name} · só entram mercados com sinal ≥ ${PL.thr}${regime.k==='down'?' (reforçado em mercado de queda)':''} · risco ${(PROF[S.profile].risk*100).toLocaleString('pt-PT')} % por operação · máx. ${PROF[S.profile].per*100} % por moeda e ${PROF[S.profile].tot*100} % investido`;
