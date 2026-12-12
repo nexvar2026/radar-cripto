@@ -5,7 +5,7 @@
 import { webcrypto as crypto } from 'node:crypto';
 
 const TOKEN = process.env.SYNC_TOKEN;
-const EJS_PRIVATE = process.env.EMAILJS_PRIVATE_KEY || '';
+const EJS_PRIVATE = (process.env.EMAILJS_PRIVATE_KEY || '').trim().replace(/^['"]|['"]$/g, '');
 const MODE = process.env.MODE || 'normal';
 const DRY = process.env.DRY_RUN === '1' || MODE === 'teste';
 const FORCE = MODE === 'teste' || MODE === 'email';
@@ -144,10 +144,10 @@ async function main() {
     const e = S.ejs || {};
     if (!S.email || !e.service || !e.template || !e.key) { log('E-mail não configurado no site.'); return; }
     const items = ['Teste da verificação automática do Radar Cripto (a correr no GitHub, sem browser).', `Fonte de preços: ${SRC}.`, ...rows.slice(0, 6).map(r => `${sym(r.id)}: ${price(r.cur)} · ${r.lab[0]} (${r.score > 0 ? '+' : ''}${r.score}) · ${r.act}`)];
-    const body = { service_id: e.service, template_id: e.template, user_id: e.key, template_params: { to_email: S.email, email: S.email, user_email: S.email, to: S.email, recipient: S.email, reply_to: S.email, subject: 'Radar Cripto: teste da verificação automática', message: items.join('\n\n'), html: '<div style="font-family:Arial,sans-serif"><h2>Radar Cripto</h2><ul>' + items.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul></div>' } };
+    const body = { service_id: String(e.service).trim(), template_id: String(e.template).trim(), user_id: String(e.key).trim(), template_params: { to_email: S.email, email: S.email, user_email: S.email, to: S.email, recipient: S.email, reply_to: S.email, subject: 'Radar Cripto: teste da verificação automática', message: items.join('\n\n'), html: '<div style="font-family:Arial,sans-serif"><h2>Radar Cripto</h2><ul>' + items.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul></div>' } };
     if (EJS_PRIVATE) body.accessToken = EJS_PRIVATE;
     const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    log('EmailJS respondeu:', r.status, (await r.text()).slice(0, 200), EJS_PRIVATE ? '(com chave privada)' : '(sem chave privada)');
+    log('EmailJS respondeu:', r.status, (await r.text()).slice(0, 200), EJS_PRIVATE ? `(chave privada com ${EJS_PRIVATE.length} caracteres, começa por ${EJS_PRIVATE.slice(0, 2)}…)` : '(sem chave privada)', `· chave pública com ${String(e.key).trim().length} caracteres`);
     return;
   }
   /* 4. alertas */
@@ -201,7 +201,7 @@ async function main() {
   async function mail(subject, items) {
     const e = S.ejs || {}; if (!S.email || !e.service || !e.template || !e.key) { log('E-mail não configurado no site; alerta só registado no histórico.'); return false; }
     if (DRY) { log('DRY_RUN — e-mail não enviado:', subject, items); return true; }
-    const body = { service_id: e.service, template_id: e.template, user_id: e.key, template_params: { to_email: S.email, email: S.email, user_email: S.email, to: S.email, recipient: S.email, reply_to: S.email, subject, message: items.join('\n\n'), html: mailHtml(items) } };
+    const body = { service_id: String(e.service).trim(), template_id: String(e.template).trim(), user_id: String(e.key).trim(), template_params: { to_email: S.email, email: S.email, user_email: S.email, to: S.email, recipient: S.email, reply_to: S.email, subject, message: items.join('\n\n'), html: mailHtml(items) } };
     if (EJS_PRIVATE) body.accessToken = EJS_PRIVATE;
     const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const t = await r.text(); if (!r.ok) { log('EmailJS recusou:', r.status, t); ST.log.unshift({ t: NOW, m: `Falha ao enviar e-mail automático: ${t.slice(0, 120)}` }); return false; }
