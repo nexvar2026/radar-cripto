@@ -185,6 +185,7 @@ svg text{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;fill:
 <style>
 .fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:end;padding:12px 14px}@media(max-width:800px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .x{min-height:30px;padding:0 10px;font-size:12px}
+.hist{border-top:1px solid var(--ln)}.hist summary{cursor:pointer;display:flex;gap:14px;align-items:center;padding:12px 14px;font-weight:600;font-size:15px}.hist summary::-webkit-details-marker{display:none}.hist summary::before{content:'▸';color:var(--mut)}.hist[open] summary::before{content:'▾'}
 .psum{display:flex;gap:28px;flex-wrap:wrap;padding:0 14px 12px}.psum span{display:block;font-size:12px;color:var(--mut)}.psum b{font-size:16px;font-weight:500}
 </style>
 <div class="wrap sec">
@@ -199,6 +200,7 @@ svg text{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;fill:
 </form>
 <div class="psum" id="posSum"></div>
 <div class="scroll" style="border-top:1px solid var(--ln)"><table class="stack"><thead><tr><th>Mercado</th><th>Entrada</th><th>Atual</th><th>Quantidade</th><th>Valor</th><th>Resultado</th><th>Stop</th><th>Alvo 1</th><th>Alvo 2</th><th>O que fazer</th><th></th></tr></thead><tbody id="posBody"><tr><td colspan="11" class="mut">Ainda não registaste posições.</td></tr></tbody></table></div>
+<details class="hist" id="histBox"><summary><span>Operações fechadas</span><span id="histSum" class="mut" style="font-size:13px;font-weight:400"></span></summary><div class="scroll"><table class="stack"><thead><tr><th>Mercado</th><th>Venda</th><th>Compra</th><th>Preço de venda</th><th>Quantidade</th><th>Resultado</th><th></th></tr></thead><tbody id="histBody"></tbody></table></div></details>
 </div>
 </div>
 </div>
@@ -385,6 +387,17 @@ details.cfg summary{cursor:pointer;font-size:14px;font-weight:600;min-height:30p
 <form id="pwF" style="display:grid;gap:10px"><input id="pwI" type="password" autocomplete="current-password" placeholder="Palavra-passe" aria-label="Palavra-passe"><div style="display:flex;gap:8px"><button class="pri" type="submit" style="flex:1">Entrar</button><button type="button" id="pwSkip">Agora não</button></div></form>
 <div id="pwMsg" style="font-size:13px"></div>
 </div></div>
+<div class="fs" id="sellM" hidden role="dialog" aria-label="Vender posição"><div class="pan" style="margin:auto;max-width:460px;width:100%;padding:20px;display:grid;gap:12px">
+<h2 style="font-size:19px" id="sellT">Vender</h2>
+<p class="mut" style="margin:0;font-size:13px" id="sellInfo"></p>
+<form id="sellF" style="display:grid;gap:10px">
+<div><label>Quanto vendes</label><div class="seg" id="sellPct"><button type="button" data-v="0.25">25 %</button><button type="button" data-v="0.5">50 %</button><button type="button" data-v="1">Tudo</button></div></div>
+<div class="row2"><div><label for="sellQ">Quantidade</label><input id="sellQ" class="n" type="number" step="any" min="0" inputmode="decimal" required></div><div><label for="sellP">Preço de venda</label><input id="sellP" class="n" type="number" step="any" min="0" inputmode="decimal" required></div></div>
+<label class="ck" id="sellBeRow"><input type="checkbox" id="sellBe" checked> Subir o stop-loss do resto para o preço de compra</label>
+<div id="sellRes" style="font-size:14px"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" type="submit" style="flex:1">Confirmar venda</button><button type="button" id="sellX">Cancelar</button></div>
+<button type="button" id="sellDel" class="x" style="justify-self:start;color:var(--mut)">Apagar este registo (foi um engano)</button>
+</form></div></div>
 <div class="nbar" aria-label="Notícias"><span class="nlab"><i></i>Notícias</span><div class="nscroll"><div class="nin" id="nin"><span class="mut" style="padding:0 16px;font-size:13px">A carregar manchetes…</span></div></div><a class="nbtn" href="#noticias">Ver lista</a></div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastB" class="x">Anular</button></div>
 
@@ -403,14 +416,14 @@ const BWS='wss://data-stream.binance.vision/stream?streams=';
 const C20='#f5b041',C50='#a78bfa',CBB='#5b8cff',KEY='radar-cripto-v1';
 
 let S={capital:1000,cur:'EUR',fx:1.08,profile:'mod',horizon:'30',coins:['bitcoin','ethereum','solana','binancecoin','ripple','chainlink'],email:'',alertsOn:false,notify:false,aSig:true,aPos:true,aMove:true,move:8,rules:[],tick:5,ctype:'candle',ov:{e20:true,e50:true,bb:true,lv:true,vol:true},second:'ethereum',ejs:{service:'',template:'',key:''},ccKey:'',custom:[],daily:{on:false,time:'08:00'},fsTF:'30d'};
-let ST={last:{},sent:{},log:[],perf:[],sim:null,dailyDate:''},POS=[];
+let ST={last:{},sent:{},log:[],perf:[],sim:null,dailyDate:'',closed:[]},POS=[];
 const DEF_S=JSON.parse(JSON.stringify(S));let LU=0;
 let G=null,MK={},K={},A={},PL=null,sel='bitcoin',regime={k:'side',v:0},shown={},pend={},hov=[null,null],GEO=[null,null];
 let ws=null,wsOpen=false,wsTry=0,wsT=null,pollT=null,lastData=0,dirty=false,curView='terminal',unread=0;
 function load(){try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(l){applyData(l);LU=l._u||0}}catch(e){}}
 function addCustom(sy){sy=String(sy||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!sy)return null;const ex=COINS.find(c=>c[1]===sy);if(ex)return ex[0];const id='x-'+sy.toLowerCase();COINS.push([id,sy,sy]);CN[id]={sym:sy,name:sy};BS[sy+'USDT']=id;return id}
 function applyData(l){if(l.S&&Array.isArray(l.S.custom))l.S.custom.forEach(addCustom);if(l.S)S={...S,...l.S,ov:{...S.ov,...(l.S.ov||{})},ejs:{...S.ejs,...(l.S.ejs||{})}};if(l.ST)ST={...ST,...l.ST};if(Array.isArray(l.POS))POS=l.POS;
-  if(![1,2,5,10,30].includes(+S.tick))S.tick=5;if(!Array.isArray(S.custom))S.custom=[];if(!S.daily)S.daily={on:false,time:'08:00'};if(!Array.isArray(ST.perf))ST.perf=[];S.coins=(S.coins||[]).filter(c=>CN[c]);if(!S.coins.length)S.coins=['bitcoin'];if(!CN[S.second])S.second='ethereum';if(!Array.isArray(S.rules))S.rules=[];}
+  if(![1,2,5,10,30].includes(+S.tick))S.tick=5;if(!Array.isArray(S.custom))S.custom=[];if(!S.daily)S.daily={on:false,time:'08:00'};if(!Array.isArray(ST.perf))ST.perf=[];if(!Array.isArray(ST.closed))ST.closed=[];S.coins=(S.coins||[]).filter(c=>CN[c]);if(!S.coins.length)S.coins=['bitcoin'];if(!CN[S.second])S.second='ethereum';if(!Array.isArray(S.rules))S.rules=[];}
 load();
 const save=()=>{LU=Date.now();try{localStorage.setItem(KEY,JSON.stringify({S,ST,POS,_u:LU}))}catch(e){}if(typeof schedulePush==='function')schedulePush()};
 let sT=null;const saveS=()=>{clearTimeout(sT);sT=setTimeout(save,300)};const saveST=saveS;
@@ -532,7 +545,7 @@ function renderSummary(){
   const{rows,cap,inv,held,avail,exRisk}=PL,res=Math.max(0,avail-inv),nb=rows.filter(r=>r.buy).length,loss=rows.reduce((s,r)=>s+r.loss,0)+exRisk,g1=rows.reduce((s,r)=>s+r.g1,0);
   const gc=G?.marketCapChangePercentage24hUsd;
   $('#regime').innerHTML=`<span class="tag ${regime.k==='up'?'up':regime.k==='down'?'dn':'mid'}">${regimeName()[0].toUpperCase()+regimeName().slice(1)}</span> <span style="margin-left:8px">${G?`Capitalização ${esc(big(G.totalMarketCapUsd))} <span class="${gc>=0?'up':'dn'}">${pct(gc)}</span> · Volume ${esc(big(G.totalVolumeUsd))} · Domínio BTC ${G.btcDominancePct.toLocaleString('pt-PT',{maximumFractionDigits:1})} %`:''}${S.cur==='EUR'?` · 1 € = ${S.fx.toLocaleString('pt-PT',{maximumFractionDigits:4})} $`:''}</span>`;
-  {const el=$('#pnl'),pl=PL.heldVal-held;if(held>0){const c=pl>=0?'up':'dn';el.hidden=false;el.innerHTML=`<span>Ganho atual das tuas posições</span><b class="${c}">${pl>=0?'+':'−'}${money(Math.abs(pl))}</b><em class="${c}">${pct(pl/held*100)}</em>`}else el.hidden=true}
+  {const el=$('#pnl'),pl=PL.heldVal-held;if(held>0){const c=pl>=0?'up':'dn';el.hidden=false;el.innerHTML=`<span>Ganho atual das tuas posições</span><b class="${c}">${pl>=0?'+':'−'}${money(Math.abs(pl))}</b><em class="${c}">${pct(pl/held*100)}</em>${(ST.closed||[]).length?(()=>{const r=ST.closed.reduce((s,h)=>s+h.pnl,0);return`<span style="margin:4px 0 0">Já realizado com vendas: <b class="${r>=0?'up':'dn'}" style="font-size:13px">${r>=0?'+':'−'}${money(Math.abs(r))}</b></span>`})():''}`}else if((ST.closed||[]).length){const r=ST.closed.reduce((s,h)=>s+h.pnl,0);el.hidden=false;el.innerHTML=`<span>Ganho realizado com vendas</span><b class="${r>=0?'up':'dn'}">${r>=0?'+':'−'}${money(Math.abs(r))}</b>`}else el.hidden=true}
   $('#headline').textContent=rows.length?(avail<=0?`Capital todo investido: ${money(held)} em posições, sem margem para novas entradas`:nb?`${nb} de ${rows.length} mercados com entrada válida: investir ${money(inv)} e guardar ${money(res)}`:`Sem entradas válidas agora: manter os ${money(avail)} disponíveis em reserva`):'A preparar o teu plano de trading';
   $('#kpis').innerHTML=[['Capital',money(cap)],['Já investido',money(held)],['Disponível',money(avail)],['Investir agora',money(inv)],['Fica em reserva',money(res)],['Risco máximo',`<span class="dn">−${money(loss)}</span>`],['Ganho no alvo 1',`<span class="up">+${money(g1)}</span>`]].map(([s,b])=>`<div><span>${s}</span><b class="n">${b}</b></div>`).join('');
   const hs=Object.entries(PL.byHeld).map(([c,v])=>({c,v,k:'h'})),ps=rows.filter(r=>r.val>0).map(r=>({c:r.id,v:r.val,k:'p'})),base=Math.max(cap,held+inv)||1;
@@ -732,7 +745,7 @@ function renderPerf(){const P=ST.perf||[],cl=P.filter(r=>r.fin&&r.st!=='pend'),w
 $('#pfClear').onclick=()=>{ST.perf=[];save();renderPerf();toast('Registo de desempenho limpo.')};
 
 /* daily summary */
-function dailyItems(){const it=[`Resumo de ${new Date().toLocaleDateString('pt-PT')}: ${regimeName()}.`];if(PL){it.push(`Capital ${money(PL.cap)}: ${money(PL.held)} já investidos, ${money(PL.avail)} disponíveis.`);const ok=PL.rows.filter(r=>r.buy);it.push(ok.length?`Entradas válidas: ${ok.map(r=>`${sym(r.id)} (${r.act.toLowerCase()}, entrada ${price(r.entry)}, stop ${price(r.stop)}, investir ${money(r.val)})`).join('; ')}.`:'Sem entradas válidas: manter o capital em reserva.');}
+function dailyItems(){const it=[`Resumo de ${new Date().toLocaleDateString('pt-PT')}: ${regimeName()}.`];if(PL){it.push(`Capital ${money(PL.cap)}: ${money(PL.held)} já investidos, ${money(PL.avail)} disponíveis.`);if((ST.closed||[]).length){const r=ST.closed.reduce((s,h)=>s+h.pnl,0);it.push(`Ganho realizado com vendas: ${r>=0?'+':'−'}${money(Math.abs(r))}.`)}const ok=PL.rows.filter(r=>r.buy);it.push(ok.length?`Entradas válidas: ${ok.map(r=>`${sym(r.id)} (${r.act.toLowerCase()}, entrada ${price(r.entry)}, stop ${price(r.stop)}, investir ${money(r.val)})`).join('; ')}.`:'Sem entradas válidas: manter o capital em reserva.');}
   POS.forEach(p=>{const st=posStatus(p);if(st.c!=null){const pl=(st.c/p.entry-1)*100;it.push(`Posição ${sym(p.coin)}: ${pct(pl)} · ${st.act}.`)}});
   if(ST.sim){const sm=ST.sim,inPos=sm.pos.reduce((s,ps)=>s+(ps.pend?ps.cost:(MK[ps.coin]?.currentPrice??ps.entry)*ps.qty),0),eq=sm.bal+inPos;it.push(`Simulador: património ${money(eq)} (${pct((eq/sm.start-1)*100)}).`)}
   const cl=(ST.perf||[]).filter(r=>r.fin);if(cl.length){const w=cl.filter(r=>r.res>0).length;it.push(`Desempenho do radar: ${cl.length} sinais fechados, ${Math.round(w/cl.length*100)} % de acerto.`)}return it}
@@ -763,8 +776,8 @@ function mergeData(l,r){const byId=(a,b)=>{const m=new Map();(b||[]).forEach(x=>
   const o={S:{...(r.S||{}),...(l.S||{})},POS:byId(l.POS,r.POS),ST:{...(r.ST||{}),...(l.ST||{})}};
   o.S.rules=byId(l.S?.rules,r.S?.rules);o.S.custom=[...new Set([...(r.S?.custom||[]),...(l.S?.custom||[])])];
   o.ST.log=[...new Map([...(r.ST?.log||[]),...(l.ST?.log||[])].map(x=>[x.t+'|'+x.m,x])).values()].sort((a,b)=>b.t-a.t).slice(0,40);
-  o.ST.perf=byId(l.ST?.perf,r.ST?.perf).sort((a,b)=>b.t-a.t).slice(0,300);o.ST.sent={...(r.ST?.sent||{}),...(l.ST?.sent||{})};return o}
-function applyState(d,u,msg){S=JSON.parse(JSON.stringify(DEF_S));POS=[];ST={last:{},sent:{},log:[],perf:[],sim:null,dailyDate:''};applyData(JSON.parse(JSON.stringify(d)));LU=u;try{localStorage.setItem(KEY,JSON.stringify({S,ST,POS,_u:LU}))}catch(e){}syncControls();if(typeof resub==='function'&&lastData)resub();else rer();if(msg)toast(msg)}
+  o.ST.perf=byId(l.ST?.perf,r.ST?.perf).sort((a,b)=>b.t-a.t).slice(0,300);o.ST.sent={...(r.ST?.sent||{}),...(l.ST?.sent||{})};o.ST.closed=byId(l.ST?.closed,r.ST?.closed).sort((a,b)=>b.t-a.t).slice(0,500);return o}
+function applyState(d,u,msg){S=JSON.parse(JSON.stringify(DEF_S));POS=[];ST={last:{},sent:{},log:[],perf:[],sim:null,dailyDate:'',closed:[]};applyData(JSON.parse(JSON.stringify(d)));LU=u;try{localStorage.setItem(KEY,JSON.stringify({S,ST,POS,_u:LU}))}catch(e){}syncControls();if(typeof resub==='function'&&lastData)resub();else rer();if(msg)toast(msg)}
 let syncing=false,pushT=null;
 function schedulePush(){if(!SY.tok)return;clearTimeout(pushT);pushT=setTimeout(()=>syncNow(),3000)}
 async function syncNow(mode){if(!SY.tok||syncing)return;syncing=true;renderSync('busy');
@@ -824,15 +837,18 @@ addEventListener('hashchange',route);
 function posStatus(p){const c=MK[p.coin]?.currentPrice;if(c==null)return{c:null,act:'Sem preço',cls:'mut'};const s=A[p.coin]?.score;
   if(c<=p.stop)return{c,act:'Stop atingido: vender',cls:'dn',k:'stop'};
   if(c>=p.t2)return{c,act:'Alvo 2: realizar lucro',cls:'up',k:'t2'};
-  if(c>=p.t1)return{c,act:'Alvo 1: vender 50 %, stop na entrada',cls:'up',k:'t1'};
+  if(c>=p.t1)return p.half?{c,act:'Alvo 1 já vendido: manter até ao alvo 2',cls:'up'}:{c,act:'Alvo 1: vender 50 %, stop na entrada',cls:'up',k:'t1'};
   if(s!=null&&s<=-50)return{c,act:'Sinal de venda: considerar sair',cls:'dn'};
   return{c,act:'Manter',cls:'mut'}}
+function renderHist(){const H=ST.closed||[],tot=H.reduce((s,h)=>s+h.pnl,0),cost=H.reduce((s,h)=>s+h.entry*h.qty,0);$('#histSum').innerHTML=H.length?`${H.length} venda${H.length>1?'s':''} · ganho realizado <b class="n ${tot>=0?'up':'dn'}">${tot>=0?'+':'−'}${money(Math.abs(tot))}</b>${cost?` <span class="n ${tot>=0?'up':'dn'}">(${pct(tot/cost*100)})</span>`:''}`:'ainda nenhuma';
+  $('#histBody').innerHTML=H.length?H.map(h=>`<tr><td><div class="cn"><b>${esc(sym(h.coin))}</b>${h.part?'<small>parcial</small>':''}</div></td><td class="n">${esc(h.date||'')}</td><td class="n">${price(h.entry)}</td><td class="n">${price(h.exit)}</td><td class="n">${qty(h.qty)}</td><td class="n ${h.pnl>=0?'up':'dn'}">${h.pnl>=0?'+':'−'}${money(Math.abs(h.pnl))} · ${pct((h.exit/h.entry-1)*100)}</td><td><button class="x" data-hdel="${esc(h.id)}" title="Apagar do histórico">✕</button></td></tr>`).join(''):'<tr><td colspan="7" class="mut">Quando venderes uma posição, o resultado fica aqui.</td></tr>'}
 function renderPos(){
+  renderHist();
   if(!POS.length){$('#posBody').innerHTML='<tr><td colspan="11" class="mut">Ainda não registaste posições.</td></tr>';$('#posSum').innerHTML='';return}
   let tv=0,tc=0;
   $('#posBody').innerHTML=POS.map(p=>{const st=posStatus(p),v=st.c!=null?st.c*p.qty:null,cost=p.entry*p.qty,pl=v!=null?v-cost:null;if(v!=null){tv+=v;tc+=cost}
-    return`<tr><td><div class="cn"><b>${esc(sym(p.coin))}</b><small>${esc(p.date||'')}</small></div></td><td class="n">${price(p.entry)}</td><td class="n ${fl(p.coin)}">${st.c!=null?price(st.c):'—'}</td><td class="n">${qty(p.qty)}</td><td class="n">${v!=null?money(v):'—'}</td><td class="n ${pl>=0?'up':'dn'}">${pl!=null?(pl>=0?'+':'−')+money(Math.abs(pl))+' · '+pct(pl/cost*100):'—'}</td><td class="n dn">${price(p.stop)}</td><td class="n up">${price(p.t1)}</td><td class="n up">${price(p.t2)}</td><td><b class="${st.cls}" style="font-weight:600">${st.act}</b></td><td><button class="x" data-del="${esc(p.id)}">Fechar</button></td></tr>`}).join('');
-  const pl=tv-tc;$('#posSum').innerHTML=tc?`<div><span>Investido</span><b class="n">${money(tc)}</b></div><div><span>Valor atual</span><b class="n">${money(tv)}</b></div><div><span>Resultado</span><b class="n ${pl>=0?'up':'dn'}">${pl>=0?'+':'−'}${money(Math.abs(pl))} · ${pct(pl/tc*100)}</b></div>`:'';
+    return`<tr><td><div class="cn"><b>${esc(sym(p.coin))}</b><small>${esc(p.date||'')}</small></div></td><td class="n">${price(p.entry)}</td><td class="n ${fl(p.coin)}">${st.c!=null?price(st.c):'—'}</td><td class="n">${qty(p.qty)}</td><td class="n">${v!=null?money(v):'—'}</td><td class="n ${pl>=0?'up':'dn'}">${pl!=null?(pl>=0?'+':'−')+money(Math.abs(pl))+' · '+pct(pl/cost*100):'—'}</td><td class="n dn">${price(p.stop)}</td><td class="n up">${price(p.t1)}</td><td class="n up">${price(p.t2)}</td><td><b class="${st.cls}" style="font-weight:600">${st.act}</b></td><td><button class="x" data-sell="${esc(p.id)}">Vender</button></td></tr>`}).join('');
+  const pl=tv-tc;$('#posSum').innerHTML=tc?`<div><span>Investido</span><b class="n">${money(tc)}</b></div><div><span>Valor atual</span><b class="n">${money(tv)}</b></div><div><span>Resultado em aberto</span><b class="n ${pl>=0?'up':'dn'}">${pl>=0?'+':'−'}${money(Math.abs(pl))} · ${pct(pl/tc*100)}</b></div>${(ST.closed||[]).length?(()=>{const r=ST.closed.reduce((s,h)=>s+h.pnl,0);return`<div><span>Ganho realizado</span><b class="n ${r>=0?'up':'dn'}">${r>=0?'+':'−'}${money(Math.abs(r))}</b></div>`})():''}`:'';
 }
 
 /* alerts */
@@ -913,7 +929,24 @@ $('#posForm').addEventListener('submit',e=>{e.preventDefault();const coin=$('#pC
   const a=A[coin],P=PROF[S.profile];let stop=a?Math.min(pr-P.m*a.atr,a.sup*.995):pr*.92;stop=clamp(stop,pr*.75,pr*.985);const R=pr-stop;
   POS.push({id:'p'+Date.now().toString(36),coin,entry:pr,qty:amt/pr,date:$('#pDate').value||today(),stop,t1:pr+1.5*R,t2:pr+3*R});save();renderPos();$('#pAmt').value='';toast(`Posição em ${sym(coin)} registada.`);if(!MK[coin])resub()});
 let undo=null,tTo=null;
-$('#posBody').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const i=POS.findIndex(p=>p.id===b.dataset.del);if(i<0)return;const[p]=POS.splice(i,1);save();renderPos();undo=()=>{POS.splice(i,0,p);save();renderPos()};toast(`Posição em ${sym(p.coin)} fechada.`,true)});
+let SELL=null;
+function openSell(id){const p=POS.find(x=>x.id===id);if(!p)return;SELL=p;const cur=MK[p.coin]?.currentPrice;$('#sellT').textContent=`Vender ${sym(p.coin)}`;$('#sellInfo').textContent=`Tens ${qty(p.qty)} ${sym(p.coin)}, compradas a ${price(p.entry)} (${money(p.entry*p.qty)}). Preço atual: ${cur?price(cur):'—'}.`;
+  $('#sellP').value=cur?+toCur(cur).toPrecision(6):'';setSellPct(cur&&cur>=p.t1&&cur<p.t2&&!p.half?.5:1);$('#sellM').hidden=false;setTimeout(()=>$('#sellP').focus(),50)}
+function setSellPct(f){$$('#sellPct button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===f));$('#sellQ').value=+(SELL.qty*f).toPrecision(10);sellPreview()}
+function sellPreview(){if(!SELL)return;const q=Math.min(parseFloat($('#sellQ').value)||0,SELL.qty),pr=fromCur(parseFloat($('#sellP').value)||0);const part=q<SELL.qty*(1-1e-6);$('#sellBeRow').style.display=part?'':'none';
+  if(!(q>0&&pr>0)){$('#sellRes').innerHTML='';return}const pl=q*(pr-SELL.entry);$('#sellRes').innerHTML=`Recebes <b class="n">${money(q*pr)}</b> · resultado <b class="n ${pl>=0?'up':'dn'}">${pl>=0?'+':'−'}${money(Math.abs(pl))} (${pct((pr/SELL.entry-1)*100)})</b>${part?` · ficas com ${qty(SELL.qty-q)} ${sym(SELL.coin)}`:''}`}
+function closeSell(){SELL=null;$('#sellM').hidden=true}
+$('#posBody').addEventListener('click',e=>{const b=e.target.closest('[data-sell]');if(b)openSell(b.dataset.sell)});
+$('#sellPct').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&SELL)setSellPct(+b.dataset.v)});
+['#sellQ','#sellP'].forEach(s=>$(s).addEventListener('input',()=>{$$('#sellPct button').forEach(b=>b.setAttribute('aria-pressed','false'));sellPreview()}));
+$('#sellX').onclick=closeSell;$('#sellM').addEventListener('click',e=>{if(e.target.id==='sellM')closeSell()});addEventListener('keydown',e=>{if(e.key==='Escape'&&SELL)closeSell()});
+$('#sellF').addEventListener('submit',e=>{e.preventDefault();const p=SELL;if(!p)return;let q=parseFloat($('#sellQ').value),pr=fromCur(parseFloat($('#sellP').value));if(!(q>0&&pr>0))return;if(q>p.qty)q=p.qty;
+  const snapPos=JSON.parse(JSON.stringify(POS)),snapH=JSON.parse(JSON.stringify(ST.closed||[]));if(q>=p.qty*(1-1e-6))q=p.qty;const part=q<p.qty;
+  if(!Array.isArray(ST.closed))ST.closed=[];ST.closed.unshift({id:'h'+Date.now().toString(36),posId:p.id,coin:p.coin,entry:p.entry,exit:pr,qty:q,pnl:q*(pr-p.entry),part,t:Date.now(),date:today()});ST.closed=ST.closed.slice(0,500);
+  if(part){p.qty-=q;p.half=true;if($('#sellBe').checked)p.stop=Math.max(p.stop,p.entry)}else POS=POS.filter(x=>x!==p);
+  closeSell();save();renderPos();rer();undo=()=>{POS=snapPos;ST.closed=snapH;save();renderPos();rer()};toast(`Venda de ${sym(p.coin)} registada: ${q*(pr-p.entry)>=0?'+':'−'}${money(Math.abs(q*(pr-p.entry)))}.`,true)});
+$('#sellDel').onclick=()=>{const p=SELL;if(!p)return;const i=POS.indexOf(p);POS.splice(i,1);closeSell();save();renderPos();rer();undo=()=>{POS.splice(i,0,p);save();renderPos();rer()};toast(`Registo de ${sym(p.coin)} apagado.`,true)};
+$('#histBody').addEventListener('click',e=>{const b=e.target.closest('[data-hdel]');if(!b)return;const snap=JSON.parse(JSON.stringify(ST.closed));ST.closed=ST.closed.filter(h=>h.id!==b.dataset.hdel);save();renderPos();undo=()=>{ST.closed=snap;save();renderPos()};toast('Venda apagada do histórico.',true)});
 function toast(t,u){$('#toastT').textContent=t;$('#toastB').style.display=u?'':'none';$('#toast').style.display='flex';clearTimeout(tTo);tTo=setTimeout(()=>{$('#toast').style.display='none';undo=null},u?7000:5000)}
 $('#toastB').onclick=()=>{if(undo)undo();undo=null;$('#toast').style.display='none'};
 /* data export / import */
