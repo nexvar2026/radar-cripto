@@ -254,7 +254,7 @@ details.cfg summary{cursor:pointer;font-size:14px;font-weight:600;min-height:30p
 <div class="pan">
 <div class="ph"><h2>Histórico de alertas</h2><span class="mut" style="font-size:12px">Últimos 40</span></div>
 <div class="box"><div id="log" class="log"><div class="mut">Ainda sem alertas.</div></div>
-<p class="dim" style="font-size:13px;margin:0">Os alertas funcionam enquanto esta página estiver aberta num browser (computador, tablet ou telemóvel).</p></div>
+<p class="dim" style="font-size:13px;margin:0" id="cloudSt">Com a página aberta, os alertas são verificados pelo browser. Com o browser fechado, são verificados automaticamente a cada 10 minutos na tua conta GitHub (é preciso a sincronização ligada).</p></div>
 </div>
 <div class="pan">
 <div class="ph"><h2>Sincronização entre dispositivos</h2><span id="syS" style="font-size:12px"></span></div>
@@ -700,7 +700,8 @@ addEventListener('resize',()=>{if(FS)drawFS()});
 
 /* simulator */
 const FEE=.001;
-function simInit(start){ST.sim={start,bal:start,pos:[],hist:[]};save()}
+function simInit(start){ST.sim={start,bal:start,pos:[],hist:[],u:Date.now()};save()}
+const simSave=()=>{if(ST.sim)ST.sim.u=Date.now();save()};
 function simBuy(id,amtUsd,r,limit){const sm=ST.sim;const p=MK[id]?.currentPrice;if(!p||!r)return'Sem preço para esta moeda.';amtUsd=Math.min(amtUsd,sm.bal/(1+FEE));if(amtUsd<1)return'Saldo virtual insuficiente.';
   if(limit&&r.entry<p){sm.bal-=amtUsd*(1+FEE);sm.pos.push({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),coin:id,entry:r.entry,qty:amtUsd/r.entry,stop:r.stop,t1:r.t1,t2:r.t2,half:false,pend:true,t:Date.now(),cost:amtUsd*(1+FEE),got:0});return''}
   const R=Math.max(p-r.stop,p*.015),stop=p-R;sm.bal-=amtUsd*(1+FEE);sm.pos.push({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),coin:id,entry:p,qty:amtUsd/p,stop,t1:p+1.5*R,t2:p+3*R,half:false,t:Date.now(),cost:amtUsd*(1+FEE),got:0});return''}
@@ -709,7 +710,7 @@ function simTick(){const sm=ST.sim;if(!sm||!sm.pos.length)return;let ch=false;[.
   if(p<=ps.stop){simClose(ps,ps.stop,ps.half?'Stop na entrada após alvo 1':'Stop-loss');ch=true}
   else if(p>=ps.t2){simClose(ps,ps.t2,'Alvo 2');ch=true}
   else if(!ps.half&&p>=ps.t1){ps.half=true;simClose(ps,ps.t1,'Alvo 1',.5);ps.stop=ps.entry;ch=true}});
-  if(ch){save();if(curView==='simulador')renderSim()}}
+  if(ch){simSave();if(curView==='simulador')renderSim()}}
 function syncSimForm(){$('#sCoin').innerHTML=ids().map(i=>`<option value="${i}">${esc(sym(i))} · ${esc(nm(i))}</option>`).join('');$('#simStart').value=ST.sim?Math.round(toCur(ST.sim.start)):S.capital;simHint()}
 function simHint(){const id=$('#sCoin').value,r=rowFor(id);$('#sHint').textContent=r?`Stop ${price(r.stop)} · alvos ${price(r.t1)} / ${price(r.t2)}`:'';if(r&&r.ok&&!$('#sAmt').value)$('#sAmt').value=Math.round(toCur(r.val))||''}
 function renderSim(){if(!ST.sim)simInit(fromCur(S.capital||1000));const sm=ST.sim;let inPos=0,cost=0;
@@ -719,11 +720,11 @@ function renderSim(){if(!ST.sim)simInit(fromCur(S.capital||1000));const sm=ST.si
   const eq=sm.bal+sm.pos.reduce((s,ps)=>s+(ps.pend?ps.cost:(MK[ps.coin]?.currentPrice??ps.entry)*ps.qty*(1-FEE)),0),tot=eq-sm.start,wins=sm.hist.filter(h=>h.pnl>0).length;
   $('#simK').innerHTML=[['Saldo disponível',money(sm.bal)],['Em posições',money(inPos)],['Património',money(eq)],['Resultado',`<span class="${tot>=0?'up':'dn'}">${tot>=0?'+':'−'}${money(Math.abs(tot))} · ${pct(tot/sm.start*100)}</span>`],['Operações fechadas',String(sm.hist.length)],['Taxa de acerto',sm.hist.length?Math.round(wins/sm.hist.length*100)+' %':'—']].map(([k,v])=>`<div><span>${k}</span><b class="n">${v}</b></div>`).join('')}
 $('#sCoin').addEventListener('change',()=>{$('#sAmt').value='';simHint()});
-$('#simForm').addEventListener('submit',e=>{e.preventDefault();if(!ST.sim)simInit(fromCur(S.capital||1000));const id=$('#sCoin').value,amt=fromCur(parseFloat($('#sAmt').value));if(!(amt>0))return;const err=simBuy(id,amt,rowFor(id));if(err){toast(err);return}save();$('#sAmt').value='';renderSim();toast(`Compra simulada de ${sym(id)}.`)});
-$('#simPos').addEventListener('click',e=>{const b=e.target.closest('[data-sclose]');if(!b)return;const ps=ST.sim.pos.find(x=>x.id===b.dataset.sclose);if(!ps)return;if(ps.pend){ST.sim.bal+=ps.cost;ST.sim.pos=ST.sim.pos.filter(x=>x!==ps);save();renderSim();toast('Ordem pendente cancelada.');return}const p=MK[ps.coin]?.currentPrice;if(!p){toast('Sem preço para vender agora.');return}simClose(ps,p,'Venda manual');save();renderSim()});
+$('#simForm').addEventListener('submit',e=>{e.preventDefault();if(!ST.sim)simInit(fromCur(S.capital||1000));const id=$('#sCoin').value,amt=fromCur(parseFloat($('#sAmt').value));if(!(amt>0))return;const err=simBuy(id,amt,rowFor(id));if(err){toast(err);return}simSave();$('#sAmt').value='';renderSim();toast(`Compra simulada de ${sym(id)}.`)});
+$('#simPos').addEventListener('click',e=>{const b=e.target.closest('[data-sclose]');if(!b)return;const ps=ST.sim.pos.find(x=>x.id===b.dataset.sclose);if(!ps)return;if(ps.pend){ST.sim.bal+=ps.cost;ST.sim.pos=ST.sim.pos.filter(x=>x!==ps);simSave();renderSim();toast('Ordem pendente cancelada.');return}const p=MK[ps.coin]?.currentPrice;if(!p){toast('Sem preço para vender agora.');return}simClose(ps,p,'Venda manual');simSave();renderSim()});
 $('#simReset').onclick=()=>{const v=parseFloat($('#simStart').value);simInit(fromCur(v>0?v:S.capital||1000));renderSim();toast('Simulação reiniciada.')};
 $('#simPlan').onclick=()=>{if(!PL)return;if(!ST.sim)simInit(fromCur(S.capital||1000));const rows=PL.rows.filter(r=>r.buy);if(!rows.length){toast('O plano atual não tem entradas válidas para simular.');return}
-  let n=0,msg='';rows.forEach(r=>{if(ST.sim.pos.some(p=>p.coin===r.id))return;const err=simBuy(r.id,r.val,r,!r.entryNow);if(err)msg=err;else n++});save();if(curView==='simulador')renderSim();toast(n?`${n} compra${n>1?'s':''} simulada${n>1?'s':''}. Vê o ecrã Simulador.`:(msg||'Essas moedas já estão no simulador.'))};
+  let n=0,msg='';rows.forEach(r=>{if(ST.sim.pos.some(p=>p.coin===r.id))return;const err=simBuy(r.id,r.val,r,!r.entryNow);if(err)msg=err;else n++});simSave();if(curView==='simulador')renderSim();toast(n?`${n} compra${n>1?'s':''} simulada${n>1?'s':''}. Vê o ecrã Simulador.`:(msg||'Essas moedas já estão no simulador.'))};
 
 /* performance */
 const KP={},PMAX={7:3,30:10,90:30};
@@ -776,15 +777,15 @@ async function remoteGet(){
   if(!SY.gist){const l=await gh('/gists?per_page=100');const g=l.find(x=>x.description===GDESC&&x.files&&x.files[GFILE]);if(!g)return null;SY.gist=g.id;saveSY()}
   let g;try{g=await gh('/gists/'+SY.gist)}catch(e){if(/404/.test(e.message)){SY.gist='';saveSY();return remoteGet()}throw e}
   const f=g.files&&g.files[GFILE];if(!f)return null;let txt=f.content;if(f.truncated)txt=await(await fetch(f.raw_url,{cache:'no-store'})).text();return decData(txt)}
-async function remotePut(){const content=await encData(),files={[GFILE]:{content}};
-  if(SY.gist)await gh('/gists/'+SY.gist,{method:'PATCH',body:JSON.stringify({files})});
+async function remotePut(ka){const content=await encData(),files={[GFILE]:{content}};
+  if(SY.gist)await gh('/gists/'+SY.gist,{method:'PATCH',body:JSON.stringify({files}),keepalive:!!ka&&content.length<60000});
   else{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:GDESC,public:false,files})});SY.gist=g.id}
   SY.base=LU;saveSY()}
 function mergeData(l,r){const byId=(a,b)=>{const m=new Map();(b||[]).forEach(x=>m.set(x.id,x));(a||[]).forEach(x=>m.set(x.id,x));return[...m.values()]};
   const o={S:{...(r.S||{}),...(l.S||{})},POS:byId(l.POS,r.POS),ST:{...(r.ST||{}),...(l.ST||{})}};
   o.S.rules=byId(l.S?.rules,r.S?.rules);o.S.custom=[...new Set([...(r.S?.custom||[]),...(l.S?.custom||[])])];
   o.ST.log=[...new Map([...(r.ST?.log||[]),...(l.ST?.log||[])].map(x=>[x.t+'|'+x.m,x])).values()].sort((a,b)=>b.t-a.t).slice(0,40);
-  o.ST.perf=byId(l.ST?.perf,r.ST?.perf).sort((a,b)=>b.t-a.t).slice(0,300);o.ST.sent={...(r.ST?.sent||{}),...(l.ST?.sent||{})};o.ST.closed=byId(l.ST?.closed,r.ST?.closed).sort((a,b)=>b.t-a.t).slice(0,500);return o}
+  o.ST.perf=byId(l.ST?.perf,r.ST?.perf).sort((a,b)=>b.t-a.t).slice(0,300);o.ST.sent={...(r.ST?.sent||{}),...(l.ST?.sent||{})};o.ST.closed=byId(l.ST?.closed,r.ST?.closed).sort((a,b)=>b.t-a.t).slice(0,500);['last','wpend','wlast','wsrc'].forEach(k=>{if(r.ST&&r.ST[k]!==undefined)o.ST[k]=r.ST[k]});o.ST.dailyDate=[l.ST?.dailyDate||'',r.ST?.dailyDate||''].sort().pop();o.ST.alive=Math.max(l.ST?.alive||0,r.ST?.alive||0);const rf=new Set([...(l.S?.rules||[]),...(r.S?.rules||[])].filter(x=>x.fired).map(x=>x.id));o.S.rules=o.S.rules.map(x=>rf.has(x.id)?{...x,fired:true}:x);if(r.ST?.sim&&l.ST?.sim)o.ST.sim=(r.ST.sim.u||0)>(l.ST.sim.u||0)?r.ST.sim:l.ST.sim;return o}
 function applyState(d,u,msg){S=JSON.parse(JSON.stringify(DEF_S));POS=[];ST={last:{},sent:{},log:[],perf:[],sim:null,dailyDate:'',closed:[]};applyData(JSON.parse(JSON.stringify(d)));LU=u;try{localStorage.setItem(KEY,JSON.stringify({S,ST,POS,_u:LU}))}catch(e){}syncControls();if(typeof resub==='function'&&lastData)resub();else rer();if(msg)toast(msg)}
 let syncing=false,pushT=null;
 function schedulePush(){if(!SY.tok)return;clearTimeout(pushT);pushT=setTimeout(()=>syncNow(),3000)}
@@ -814,6 +815,9 @@ $('#v-alertas').addEventListener('click',async e=>{const t=e.target;if(!t.id)ret
   if(t.id==='syOff'){SY={tok:'',gist:'',base:0,at:0,err:''};try{localStorage.removeItem(SKEY)}catch(err){}renderSync();toast('Sincronização desligada neste browser. Os dados continuam aqui e na tua conta.')}
   if(t.id==='syBack'){try{const b=JSON.parse(localStorage.getItem(BKEY));localStorage.removeItem(BKEY);applyState(b,Date.now(),'Dados anteriores repostos.');schedulePush()}catch(err){toast('Não foi possível repor.')}renderSync()}});
 setInterval(()=>{if(SY.tok&&!document.hidden)syncNow()},6e4);
+/* browser-alive heartbeat: while a page is open, the cloud job leaves alerts to the browser */
+setInterval(()=>{if(SY.tok){ST.alive=Date.now();save()}},24e4);
+addEventListener('pagehide',()=>{clearTimeout(sT);clearTimeout(pushT);if(SY.tok){ST.alive=0;LU=Date.now();try{localStorage.setItem(KEY,JSON.stringify({S,ST,POS,_u:LU}))}catch(e){}if(SY.gist)remotePut(true).catch(()=>{})}else{try{localStorage.setItem(KEY,JSON.stringify({S,ST,POS,_u:LU}))}catch(e){}}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SY.tok)syncNow()});
 
 /* password unlock: GitHub token encrypted with the user's password, stored in a public gist */
@@ -861,7 +865,8 @@ function renderPos(){
 
 /* alerts */
 function logA(m){ST.log.unshift({t:Date.now(),m});ST.log=ST.log.slice(0,40)}
-function renderLog(){$('#log').innerHTML=ST.log.length?ST.log.map(l=>`<div><time class="n">${esc(new Date(l.t).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}</time>${esc(l.m)}</div>`).join(''):'<div class="mut">Ainda sem alertas.</div>';
+function renderCloud(){const el=$('#cloudSt');if(!el)return;const w=ST.wlast;el.innerHTML=`Com a página aberta, os alertas são verificados pelo browser. Com o browser fechado, são verificados automaticamente a cada 10 minutos na tua conta GitHub${SY.tok?'':' (liga a sincronização para isto funcionar)'}.${w?` <b style="color:var(--ink)">Última verificação automática: ${esc(new Date(w).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}${ST.wsrc?' · '+esc(ST.wsrc):''}.</b>`:''}`}
+function renderLog(){renderCloud();$('#log').innerHTML=ST.log.length?ST.log.map(l=>`<div><time class="n">${esc(new Date(l.t).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}</time>${esc(l.m)}</div>`).join(''):'<div class="mut">Ainda sem alertas.</div>';
   $('#rules').innerHTML=S.rules.length?S.rules.map(r=>`<div style="display:flex;align-items:center;gap:8px"><span style="flex:1">${esc(sym(r.coin))} ${r.op==='above'?'sobe acima de':'desce abaixo de'} <b class="n">${price(r.price)}</b>${r.fired?' <span class="mut">· disparado</span>':''}</span><button class="x" data-rule="${esc(r.id)}">Remover</button></div>`).join(''):'<div class="mut">Sem alertas de preço.</div>'}
 async function evalAlerts(){
   const ev=[],seen=k=>ST.sent[k];let changed=false;const mark=k=>{ST.sent[k]=Date.now();changed=true};
@@ -915,7 +920,7 @@ let chipT=null;
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=b.dataset.c;if(S.coins.includes(c)){if(S.coins.length<=1)return;S.coins=S.coins.filter(x=>x!==c)}else{if(S.coins.length>=12){toast('Máximo de 12 mercados.');return}S.coins.push(c)}b.setAttribute('aria-pressed',S.coins.includes(c));$('#pickN').textContent=S.coins.length+' moedas';saveS();syncNF();clearTimeout(chipT);chipT=setTimeout(resub,700)});
 document.addEventListener('click',e=>{const d=$('#pick');if(d.open&&!d.contains(e.target))d.open=false});
 $('#hd1').addEventListener('change',e=>{if(e.target.id!=='sec2')return;S.second=e.target.value;saveS();hov[1]=null;if(!K[S.second+'|'+S.horizon])loadKlines().then(()=>compute());else rer()});
-const pickSel=id=>{sel=id;hov[0]=null;rer();const c=MK[id]?.currentPrice;$('#pCoin').value=id;if(c)$('#pPrice').value=+toCur(c).toPrecision(6)};
+const pickSel=id=>{sel=id;S.sel=id;saveS();hov[0]=null;rer();const c=MK[id]?.currentPrice;$('#pCoin').value=id;if(c)$('#pPrice').value=+toCur(c).toPrecision(6)};
 $('#wl').addEventListener('click',e=>{const r=e.target.closest('[data-id]');if(r)pickSel(r.dataset.id)});
 $('#tape').addEventListener('click',e=>{const r=e.target.closest('[data-b]');if(!r)return;const b=r.dataset.b,ex=COINS.find(c=>c[1]===b);if(ex&&A[ex[0]]){location.hash='terminal';pickSel(ex[0]);return}if(S.coins.length>=12){toast(`${b} não está nos teus mercados (máximo de 12).`);return}const id=addCustom(b);if(id.startsWith('x-')&&!S.custom.includes(b))S.custom.push(b);if(!S.coins.includes(id))S.coins.push(id);saveS();syncControls();toast(`${b} adicionado aos teus mercados.`);clearTimeout(chipT);chipT=setTimeout(resub,400)});
 $('#planBody').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(!r)return;pickSel(r.dataset.id);$('.term').scrollIntoView({behavior:'smooth',block:'start'})});
@@ -971,6 +976,7 @@ addEventListener('storage',e=>{if(e.key===KEY){load();syncControls();rer()}});
 /* boot */
 if(location.hash.startsWith('#importar=')){try{const b=location.hash.slice(10).replace(/-/g,'+').replace(/_/g,'/');const txt=decodeURIComponent(escape(atob(b+'==='.slice((b.length+3)%4))));const before=POS.length;doImport(txt);const n=POS.length-before;setTimeout(()=>toast(n>0?`${n} ${n>1?'posições adicionadas':'posição adicionada'} a "As minhas posições".`:'Essas posições já estavam no radar.'),800)}catch(e){setTimeout(()=>toast('O link de importação não é válido.'),800)}history.replaceState(null,'',location.pathname+location.search+'#terminal')}
 if(location.hash.startsWith('#sync=')){try{const b=location.hash.slice(6).replace(/-/g,'+').replace(/_/g,'/');const tok=atob(b+'==='.slice((b.length+3)%4));if(/^(ghp_|github_pat_|gho_)/.test(tok)&&tok!==SY.tok){SY={tok,gist:'',base:0,at:0,err:''};saveSY();SY._connect=true}}catch(e){}history.replaceState(null,'',location.pathname+location.search+'#terminal')}
+{const tz=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){return''}})();if(tz&&S.tz!==tz){S.tz=tz}if(S.sel&&CN[S.sel])sel=S.sel}
 syncControls();route();renderSync();setLive('','A ligar à Binance…');scheduleFrame();schedulePoll();
 loadTop();
 (async()=>{if(!SY.tok)unlockFlow();else{await Promise.race([syncNow(SY._connect?'connect':undefined),sleep(8000)]);delete SY._connect}connectWS();await pollTicker();await loadKlines(true);compute();loadGlobal();loadGlobalNews();
