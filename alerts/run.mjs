@@ -171,7 +171,10 @@ async function main() {
         const pd = ST.wpend[r.id];
         if (pd && pd.l === r.lab[0] && NOW - pd.t >= 4 * 60e3) {
           delete ST.wpend[r.id]; ST.last[r.id] = r.lab[0]; changed = true;
-          if (S.aSig !== false && r.lab[1] !== 'mid') ev.push(`${sym(r.id)}: sinal passou de ${prev} para ${r.lab[0]} (${r.score > 0 ? '+' : ''}${r.score}) a ${price(r.cur)}. Ação: ${r.act}${r.buy ? `, entrada ${price(r.entry)}, stop ${price(r.stop)}, alvos ${price(r.t1)} / ${price(r.t2)}, investir ${money(r.val)}` : ''}.`);
+          const act = ['Compra', 'Compra forte', 'Venda'].includes(r.lab[0]), ck = 'sig:' + r.id, cool = ST.sent[ck] && NOW - ST.sent[ck] < 2 * 36e5;
+          const txt = `${sym(r.id)}: sinal passou de ${prev} para ${r.lab[0]} (${r.score > 0 ? '+' : ''}${r.score}) a ${price(r.cur)}.`;
+          if (S.aSig !== false && act && !cool) { mark(ck); ev.push(`${txt} Ação: ${r.act}${r.buy ? `, entrada ${price(r.entry)}, stop ${price(r.stop)}, alvos ${price(r.t1)} / ${price(r.t2)}, investir ${money(r.val)}` : ''}.`); }
+          else if (S.aSig !== false && r.lab[1] !== 'mid') ST.log.unshift({ t: NOW, m: txt + ' (verificação automática)' });
         } else if (!pd || pd.l !== r.lab[0]) { ST.wpend[r.id] = { l: r.lab[0], t: NOW }; changed = true; }
       }
     } else if (ST.wpend[r.id]) { delete ST.wpend[r.id]; changed = true; }

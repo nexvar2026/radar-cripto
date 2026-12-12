@@ -233,9 +233,11 @@ details.cfg summary{cursor:pointer;font-size:14px;font-weight:600;min-height:30p
 <div class="ph"><h2>Configuração</h2></div>
 <div class="box">
 <div><label for="email">Enviar alertas para</label><input id="email" type="email" placeholder="o.teu@email.com" autocomplete="email"></div>
-<label class="ck"><input type="checkbox" id="aOn"> Enviar alertas automáticos por e-mail</label>
+<label class="ck" style="font-weight:600"><input type="checkbox" id="aOn"> Enviar alertas automáticos por e-mail</label>
+<div id="aWarn" style="font-size:13px"></div>
+<p class="dim" style="margin:-4px 0 0;font-size:12px">Escolhe abaixo que alertas queres receber:</p>
 <label class="ck"><input type="checkbox" id="aNot"> Mostrar notificações do browser</label>
-<label class="ck"><input type="checkbox" id="aSig"> Mudança de sinal para compra ou venda</label>
+<label class="ck"><input type="checkbox" id="aSig"> Mudança de sinal para Compra, Compra forte ou Venda <span class="dim" style="font-size:12px">(no máximo 1 e-mail por moeda a cada 2 horas)</span></label>
 <label class="ck"><input type="checkbox" id="aPos"> Posição atinge o stop-loss ou um alvo</label>
 <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="ck" style="flex:1"><input type="checkbox" id="aDaily"> Enviar resumo diário às</label><input id="aDailyT" type="time" style="width:150px"><button type="button" id="dailyNow" class="x">Enviar resumo agora</button></div>
 <div style="display:flex;gap:10px;align-items:center"><label class="ck" style="flex:1"><input type="checkbox" id="aMove"> Movimento em 24 h acima de</label><input id="aMoveV" class="n" type="number" min="1" max="50" step="1" style="width:80px"><span class="mut">%</span></div>
@@ -928,7 +930,7 @@ function dailyItems(){const it=[`Resumo de ${new Date().toLocaleDateString('pt-P
   if(ST.sim){const sm=ST.sim,inPos=sm.pos.reduce((s,ps)=>s+(ps.pend?ps.cost:(MK[ps.coin]?.currentPrice??ps.entry)*ps.qty),0),eq=sm.bal+inPos;it.push(`Simulador: património ${money(eq)} (${pct((eq/sm.start-1)*100)}).`)}
   const cl=(ST.perf||[]).filter(r=>r.fin);if(cl.length){const w=cl.filter(r=>r.res>0).length;it.push(`Desempenho do radar: ${cl.length} sinais fechados, ${Math.round(w/cl.length*100)} % de acerto.`)}return it}
 function dailyTick(){const d=S.daily;if(!d||!d.on||!S.email||!S.ejs.key)return;const now=new Date(),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');if(hm<d.time||ST.dailyDate===today())return;ST.dailyDate=today();save();mail(`Radar Cripto: resumo de ${now.toLocaleDateString('pt-PT')}`,dailyItems(),false)}
-$('#aDaily').addEventListener('change',e=>{S.daily.on=e.target.checked;saveS();if(S.daily.on&&(!S.email||!S.ejs.key))$('#mailMsg').innerHTML='<span class="dn">Indica o endereço e liga o EmailJS para receber o resumo.</span>'});
+$('#aDaily').addEventListener('change',e=>{S.daily.on=e.target.checked;saveS();alertWarn();if(S.daily.on&&(!S.email||!S.ejs.key))$('#mailMsg').innerHTML='<span class="dn">Indica o endereço e liga o EmailJS para receber o resumo.</span>'});
 $('#aDailyT').addEventListener('change',e=>{if(e.target.value){S.daily.time=e.target.value;saveS()}});
 $('#dailyNow').onclick=()=>mail(`Radar Cripto: resumo de ${new Date().toLocaleDateString('pt-PT')}`,dailyItems(),true);
 
@@ -1059,11 +1061,12 @@ function logA(m){ST.log.unshift({t:Date.now(),m});ST.log=ST.log.slice(0,40)}
 function renderCloud(){const el=$('#cloudSt');if(!el)return;const w=ST.wlast;el.innerHTML=`Com a página aberta, os alertas são verificados pelo browser. Com o browser fechado, são verificados automaticamente a cada 10 minutos na tua conta GitHub${SY.tok?'':' (liga a sincronização para isto funcionar)'}.${w?` <b style="color:var(--ink)">Última verificação automática: ${esc(new Date(w).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}${ST.wsrc?' · '+esc(ST.wsrc):''}.</b>`:''}`}
 function renderLog(){renderCloud();$('#log').innerHTML=ST.log.length?ST.log.map(l=>`<div><time class="n">${esc(new Date(l.t).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}</time>${esc(l.m)}</div>`).join(''):'<div class="mut">Ainda sem alertas.</div>';
   $('#rules').innerHTML=S.rules.length?S.rules.map(r=>`<div style="display:flex;align-items:center;gap:8px"><span style="flex:1">${esc(sym(r.coin))} ${r.op==='above'?'sobe acima de':'desce abaixo de'} <b class="n">${price(r.price)}</b>${r.fired?' <span class="mut">· disparado</span>':''}</span><button class="x" data-rule="${esc(r.id)}">Remover</button></div>`).join(''):'<div class="mut">Sem alertas de preço.</div>'}
+const SIGCOOL=2*36e5;
 async function evalAlerts(){
   const ev=[],seen=k=>ST.sent[k];let changed=false;const mark=k=>{ST.sent[k]=Date.now();changed=true};
   PL.rows.forEach(r=>{const prev=ST.last[r.id];
     if(prev!==r.lab[0]){if(!prev){ST.last[r.id]=r.lab[0];changed=true}else{const pd=pend[r.id];if(!pd||pd.l!==r.lab[0])pend[r.id]={l:r.lab[0],t:Date.now()};
-      else if(Date.now()-pd.t>=3e4){delete pend[r.id];if(S.aSig&&r.lab[1]!=='mid')ev.push(`${sym(r.id)}: sinal passou de ${prev} para ${r.lab[0]} (${r.score>0?'+':''}${r.score}) a ${price(r.cur)}. Ação: ${r.act}${r.buy?`, entrada ${price(r.entry)}, stop ${price(r.stop)}, alvos ${price(r.t1)} / ${price(r.t2)}, investir ${money(r.val)}`:''}.`);ST.last[r.id]=r.lab[0];changed=true}}}else delete pend[r.id];
+      else if(Date.now()-pd.t>=3e4){delete pend[r.id];const act=['Compra','Compra forte','Venda'].includes(r.lab[0]),ck='sig:'+r.id,cool=ST.sent[ck]&&Date.now()-ST.sent[ck]<SIGCOOL;if(S.aSig&&act&&!cool){mark(ck);ev.push(`${sym(r.id)}: sinal passou de ${prev} para ${r.lab[0]} (${r.score>0?'+':''}${r.score}) a ${price(r.cur)}. Ação: ${r.act}${r.buy?`, entrada ${price(r.entry)}, stop ${price(r.stop)}, alvos ${price(r.t1)} / ${price(r.t2)}, investir ${money(r.val)}`:''}.`)}else if(S.aSig&&r.lab[1]!=='mid'){logA(`${sym(r.id)}: sinal passou de ${prev} para ${r.lab[0]} (${r.score>0?'+':''}${r.score}) a ${price(r.cur)}.${act?' (e-mail não enviado: já houve um alerta desta moeda há menos de 2 horas)':''}`)}ST.last[r.id]=r.lab[0];changed=true}}}else delete pend[r.id];
     const ch=MK[r.id]?.priceChangePercentage24h;if(S.aMove&&ch!=null&&Math.abs(ch)>=S.move){const k=`mv:${r.id}:${today()}:${ch>0?1:0}`;if(!seen(k)){mark(k);ev.push(`${sym(r.id)} ${ch>0?'subiu':'caiu'} ${pct(ch)} nas últimas 24 h (preço ${price(r.cur)}).`)}}});
   if(S.aPos)POS.forEach(p=>{const st=posStatus(p);if(st.k){const k=`pos:${p.id}:${st.k}`;if(!seen(k)){mark(k);ev.push(`Posição ${sym(p.coin)} (entrada ${price(p.entry)}): ${st.act}, preço atual ${price(st.c)}.`)}}});
   S.rules.forEach(r=>{const c=MK[r.coin]?.currentPrice;if(r.fired||c==null)return;if(r.op==='above'?c>=r.price:c<=r.price){r.fired=true;changed=true;ev.push(`${sym(r.coin)} ${r.op==='above'?'subiu acima de':'desceu abaixo de'} ${price(r.price)} (agora ${price(c)}).`)}});
@@ -1094,7 +1097,7 @@ function syncControls(){
   $('#cap').value=S.capital;$('#cur').value=S.cur;$('#tick').value=String(S.tick);$('#email').value=S.email;
   $('#aOn').checked=S.alertsOn;$('#aNot').checked=S.notify;$('#aSig').checked=S.aSig;$('#aPos').checked=S.aPos;$('#aMove').checked=S.aMove;$('#aMoveV').value=S.move;
   $('#ejsBox').open=!(S.ejs.service&&S.ejs.template&&S.ejs.key);$('#ejsS').value=S.ejs.service;$('#ejsT').value=S.ejs.template;$('#ejsK').value=S.ejs.key;$('#ccK').value=S.ccKey;$('#aDaily').checked=!!S.daily.on;$('#aDailyT').value=S.daily.time||'08:00';
-  syncSeg();syncKpi();$('#chips').innerHTML=COINS.map(c=>`<button data-c="${c[0]}" aria-pressed="${S.coins.includes(c[0])}">${c[1]} <span class="mut">${c[2]}</span></button>`).join('');$('#pickN').textContent=S.coins.length+' moedas';
+  syncSeg();syncKpi();alertWarn();$('#chips').innerHTML=COINS.map(c=>`<button data-c="${c[0]}" aria-pressed="${S.coins.includes(c[0])}">${c[1]} <span class="mut">${c[2]}</span></button>`).join('');$('#pickN').textContent=S.coins.length+' moedas';
   const opts=COINS.map(c=>`<option value="${c[0]}">${c[1]} · ${c[2]}</option>`).join('');$('#pCoin').innerHTML=opts;$('#rCoin').innerHTML=opts;$('#pDate').value=today();renderLog();syncNF();
 }
 const rer=()=>{if(Object.keys(MK).length){compute()}};
@@ -1119,8 +1122,9 @@ $('#planBody').addEventListener('click',e=>{const r=e.target.closest('tr[data-id
 $('#refresh').onclick=()=>{pollTicker();loadGlobal();loadKlines(true).then(()=>compute());if(!wsOpen)connectWS()};
 $('#tick').addEventListener('change',e=>{S.tick=+e.target.value;saveS();scheduleFrame();schedulePoll()});
 $('#copy').onclick=async()=>{if(!PL)return;const t=[`Radar Cripto · ${new Date().toLocaleString('pt-PT')} · ${regimeName()} · capital ${money(PL.cap)}`,...PL.rows.map(r=>`${sym(r.id)}: ${r.act}${r.buy?` | entrada ${price(r.entry)} | stop ${price(r.stop)} | alvos ${price(r.t1)} / ${price(r.t2)} | investir ${money(r.val)} (${qty(r.units)} ${sym(r.id)})`:''} | sinal ${r.lab[0]} ${r.score}`),`Já investido: ${money(PL.held)} · disponível: ${money(PL.avail)}`,`Reserva: ${money(Math.max(0,PL.avail-PL.inv))}`].join('\n');try{await navigator.clipboard.writeText(t);toast('Plano copiado.')}catch(e){toast('Não foi possível copiar neste browser.')}};
-$('#email').addEventListener('change',e=>{S.email=e.target.value.trim();saveS()});
-[['aOn','alertsOn'],['aSig','aSig'],['aPos','aPos'],['aMove','aMove']].forEach(([i,k])=>$('#'+i).addEventListener('change',e=>{S[k]=e.target.checked;saveS();if(k==='alertsOn'&&S.alertsOn&&(!S.email||!S.ejs.key))$('#mailMsg').innerHTML='<span class="dn">Indica o endereço e liga o EmailJS para receber os alertas.</span>'}));
+$('#email').addEventListener('change',e=>{S.email=e.target.value.trim();saveS();alertWarn()});
+function alertWarn(){const w=$('#aWarn');if(!w)return;const any=S.aSig||S.aPos||S.aMove||(S.daily&&S.daily.on);w.innerHTML=!S.alertsOn&&any?'<span style="color:#f5b041">⚠ O envio por e-mail está desligado: os alertas ficam só no histórico. Marca a opção acima para os receberes.</span>':S.alertsOn&&(!S.email||!S.ejs.key)?'<span class="dn">⚠ Falta o endereço de e-mail ou a ligação ao EmailJS.</span>':S.alertsOn?'<span class="up">✓ Os alertas escolhidos são enviados para '+esc(S.email)+'.</span>':''}
+[['aOn','alertsOn'],['aSig','aSig'],['aPos','aPos'],['aMove','aMove']].forEach(([i,k])=>$('#'+i).addEventListener('change',e=>{S[k]=e.target.checked;if(k!=='alertsOn'&&e.target.checked&&!S.alertsOn&&S.email&&S.ejs.key){S.alertsOn=true;$('#aOn').checked=true;toast('Envio de alertas por e-mail ligado.')}saveS();alertWarn();if(k==='alertsOn'&&S.alertsOn&&(!S.email||!S.ejs.key))$('#mailMsg').innerHTML='<span class="dn">Indica o endereço e liga o EmailJS para receber os alertas.</span>'}));
 $('#aNot').addEventListener('change',async e=>{if(e.target.checked){if(!('Notification' in window)){e.target.checked=false;toast('Este browser não suporta notificações.');return}const p=await Notification.requestPermission();if(p!=='granted'){e.target.checked=false;toast('As notificações foram bloqueadas no browser.');return}}S.notify=e.target.checked;saveS()});
 $('#testN').onclick=async()=>{if(!('Notification' in window)){toast('Este browser não suporta notificações.');return}if(Notification.permission!=='granted'){const p=await Notification.requestPermission();if(p!=='granted'){toast('As notificações foram bloqueadas no browser.');return}}notify(['As notificações do Radar Cripto estão a funcionar.'])};
 $('#aMoveV').addEventListener('change',e=>{const v=+e.target.value;if(v>0){S.move=v;saveS()}});
