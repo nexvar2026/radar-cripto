@@ -38,31 +38,34 @@ table{border-collapse:collapse;width:100%}th,td{padding:8px 12px;text-align:righ
 @keyframes tape{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:9em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
-.view[hidden]{display:none}
+.view[hidden]{display:none}html{scroll-padding-top:56px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 
 <style>
-.bar{position:sticky;top:0;z-index:5;background:rgba(10,13,18,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--ln)}
-.bar .wrap{display:flex;align-items:center;gap:12px;min-height:54px;flex-wrap:wrap}
-.logo{display:flex;align-items:center;gap:12px;font-weight:600;font-size:15px;letter-spacing:-.01em;color:var(--mut)}.logo img{flex:none}.lsep{width:1px;height:22px;background:var(--ln2)}@media(max-width:520px){.lsep,.logo span:last-child{display:none}}
-.nav{display:flex;gap:2px;margin-left:8px;flex-wrap:wrap}.nav a{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:6px;color:var(--mut);text-decoration:none;font-size:14px;font-weight:500}.nav a:hover{color:var(--ink);background:var(--p2)}.nav a[aria-current=page]{color:var(--ink);background:var(--p3);box-shadow:inset 0 -2px 0 var(--acc)}
-.badge[hidden]{display:none!important}.badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--dn);color:#fff;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+.brand{background:linear-gradient(180deg,#0d1118,#0a0d12);border-bottom:1px solid var(--ln)}
+.brand .wrap{display:flex;align-items:center;gap:16px;min-height:66px;flex-wrap:wrap;padding-block:8px}
+.logo{display:flex;align-items:center;gap:14px}.logo img{flex:none}.lsep{width:1px;height:30px;background:var(--ln2)}
+.prod{display:flex;flex-direction:column;line-height:1.15;font-weight:600;font-size:15px;color:var(--ink);letter-spacing:-.01em}.prod small{font-size:12px;font-weight:400;color:var(--mut);letter-spacing:0}
 .live{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin-left:auto}
+.ctl{display:flex;align-items:center;gap:10px}.ctl select{width:auto;min-height:34px;font-size:14px;padding:0 8px}.ctl button{min-height:34px}
+.navbar{position:sticky;top:0;z-index:5;background:rgba(16,20,27,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--ln)}
+.nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}
+.nav a{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;color:var(--mut);text-decoration:none;font-size:14px;font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}.nav a:hover{color:var(--ink)}.nav a[aria-current=page]{color:var(--ink);border-bottom-color:var(--acc)}
+.badge[hidden]{display:none!important}.badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--dn);color:#fff;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}.dot.on{background:var(--up);animation:pulse 1.6s infinite}.dot.err{background:var(--dn)}
-.bar select{width:auto;min-height:34px;font-size:14px;padding:0 8px}.bar button{min-height:34px}
-@media(max-width:900px){.nav{order:9;width:100%;margin:0 0 6px;overflow-x:auto;flex-wrap:nowrap}.nav a{flex:none}}
+@media(max-width:760px){.lsep,.prod{display:none}.ctl label{display:none}.live{margin-left:auto}.ctl{width:100%;justify-content:flex-end}}
 </style>
-<header class="bar"><div class="wrap">
-<div class="logo"><img src="logo.png" alt="NEXVAR" width="203" height="36" style="display:block;height:36px;width:auto"><span class="lsep" aria-hidden="true"></span><span>Radar Cripto</span></div>
-<nav class="nav" id="nav" aria-label="Menu"><a href="#terminal" data-v="terminal">Terminal</a><a href="#alertas" data-v="alertas">Alertas<span class="badge" id="badge" hidden></span></a><a href="#noticias" data-v="noticias">Notícias</a><a href="#simulador" data-v="simulador">Simulador</a><a href="#desempenho" data-v="desempenho">Desempenho</a><a href="#metodologia" data-v="metodologia">Como decide</a></nav>
+<header class="brand"><div class="wrap">
+<div class="logo"><img src="logo.png" alt="NEXVAR" width="203" height="36" style="display:block;height:36px;width:auto"><span class="lsep" aria-hidden="true"></span><span class="prod">Radar Cripto<small>Análise e plano de trading</small></span></div>
 <div class="live"><span class="dot" id="dot"></span><span id="stat">A ligar…</span></div>
-<label for="tick" style="margin:0" class="mut">Atualizar ecrã a cada</label>
+<div class="ctl"><label for="tick" style="margin:0" class="mut">Atualizar ecrã a cada</label>
 <select id="tick"><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option><option value="30">30 s</option></select>
-<button id="refresh">Atualizar</button>
+<button id="refresh">Atualizar</button></div>
 </div></header>
+<div class="navbar"><div class="wrap"><nav class="nav" id="nav" aria-label="Menu"><a href="#terminal" data-v="terminal">Terminal</a><a href="#alertas" data-v="alertas">Alertas<span class="badge" id="badge" hidden></span></a><a href="#noticias" data-v="noticias">Notícias</a><a href="#simulador" data-v="simulador">Simulador</a><a href="#desempenho" data-v="desempenho">Desempenho</a><a href="#metodologia" data-v="metodologia">Como decide</a></nav></div></div>
 
 <style>
 .tape{border-bottom:1px solid var(--ln);background:var(--p1);overflow:hidden;white-space:nowrap;height:36px;display:flex;align-items:center}
