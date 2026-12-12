@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Radar Cripto</title>
+<title>Radar Cripto · NEXVAR</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <!--
   Radar Cripto — versão autónoma. Funciona em qualquer browser, sem servidor próprio.
   Dados: Binance (API pública de mercado, tempo real), CoinGecko (mercado global), CryptoCompare (notícias).
@@ -45,7 +47,7 @@ table{border-collapse:collapse;width:100%}th,td{padding:8px 12px;text-align:righ
 <style>
 .bar{position:sticky;top:0;z-index:5;background:rgba(10,13,18,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--ln)}
 .bar .wrap{display:flex;align-items:center;gap:12px;min-height:54px;flex-wrap:wrap}
-.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em}.logo svg{flex:none}
+.logo{display:flex;align-items:center;gap:12px;font-weight:600;font-size:15px;letter-spacing:-.01em;color:var(--mut)}.logo img{flex:none}.lsep{width:1px;height:22px;background:var(--ln2)}@media(max-width:520px){.lsep,.logo span:last-child{display:none}}
 .nav{display:flex;gap:2px;margin-left:8px;flex-wrap:wrap}.nav a{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:6px;color:var(--mut);text-decoration:none;font-size:14px;font-weight:500}.nav a:hover{color:var(--ink);background:var(--p2)}.nav a[aria-current=page]{color:var(--ink);background:var(--p3);box-shadow:inset 0 -2px 0 var(--acc)}
 .badge[hidden]{display:none!important}.badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--dn);color:#fff;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
 .live{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin-left:auto}
@@ -54,7 +56,7 @@ table{border-collapse:collapse;width:100%}th,td{padding:8px 12px;text-align:righ
 @media(max-width:900px){.nav{order:9;width:100%;margin:0 0 6px;overflow-x:auto;flex-wrap:nowrap}.nav a{flex:none}}
 </style>
 <header class="bar"><div class="wrap">
-<div class="logo"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#5b8cff"/><path d="M5 17l5-5 4 3 7-8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21" cy="7" r="2" fill="#fff"/></svg>Radar Cripto</div>
+<div class="logo"><img src="logo.png" alt="NEXVAR" width="169" height="30" style="display:block;height:30px;width:auto"><span class="lsep" aria-hidden="true"></span><span>Radar Cripto</span></div>
 <nav class="nav" id="nav" aria-label="Menu"><a href="#terminal" data-v="terminal">Terminal</a><a href="#alertas" data-v="alertas">Alertas<span class="badge" id="badge" hidden></span></a><a href="#noticias" data-v="noticias">Notícias</a><a href="#simulador" data-v="simulador">Simulador</a><a href="#desempenho" data-v="desempenho">Desempenho</a><a href="#metodologia" data-v="metodologia">Como decide</a></nav>
 <div class="live"><span class="dot" id="dot"></span><span id="stat">A ligar…</span></div>
 <label for="tick" style="margin:0" class="mut">Atualizar ecrã a cada</label>
