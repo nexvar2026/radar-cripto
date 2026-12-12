@@ -6,7 +6,9 @@ import { webcrypto as crypto } from 'node:crypto';
 
 const TOKEN = process.env.SYNC_TOKEN;
 const EJS_PRIVATE = process.env.EMAILJS_PRIVATE_KEY || '';
-const DRY = process.env.DRY_RUN === '1';
+const MODE = process.env.MODE || 'normal';
+const DRY = process.env.DRY_RUN === '1' || MODE === 'teste';
+const FORCE = MODE === 'teste' || MODE === 'email';
 const log = (...a) => console.log('[radar]', ...a);
 if (!TOKEN) { log('Falta o segredo SYNC_TOKEN no repositório. Nada a fazer.'); process.exit(0); }
 
@@ -102,7 +104,7 @@ async function main() {
   S.cur = S.cur || 'EUR'; S.coins = S.coins || ['bitcoin']; S.rules = S.rules || []; ST.sent = ST.sent || {}; ST.log = ST.log || []; ST.last = ST.last || {};
   (S.custom || []).forEach(sy => { const id = 'x-' + String(sy).toLowerCase(); if (!CN[id]) CN[id] = { sym: String(sy).toUpperCase(), name: String(sy).toUpperCase() }; });
 
-  if (ST.alive && NOW - ST.alive < 12 * 60e3) { log('Há um browser com o radar aberto: os alertas são tratados por ele.'); return; }
+  if (!FORCE && ST.alive && NOW - ST.alive < 12 * 60e3) { log('Há um browser com o radar aberto: os alertas são tratados por ele.'); return; }
 
   /* 2. mercado */
   const ids = [...new Set([...S.coins, ...POS.map(p => p.coin), ...S.rules.filter(r => !r.fired).map(r => r.coin), ...((ST.sim?.pos) || []).map(p => p.coin), 'bitcoin'])];
@@ -138,6 +140,16 @@ async function main() {
   const tot = rows.reduce((s, r) => s + r.val, 0), max = Math.max(0, Math.min(avail, cap * P.tot - held)); if (tot > max) { const f2 = tot ? max / tot : 0; rows.forEach(r => r.val *= f2); }
   rows.forEach(r => { r.buy = r.ok && r.val > .01; r.act = r.ok ? (r.buy ? (r.held ? 'Reforçar' : (r.entryNow ? 'Comprar agora' : 'Ordem com limite')) : (r.held ? 'Manter posição' : 'Sem capital disponível')) : r.score > -20 ? (r.held ? 'Manter posição' : 'Aguardar') : r.score > -50 ? 'Reduzir' : 'Evitar / vender'; });
 
+  if (MODE === 'email') {
+    const e = S.ejs || {};
+    if (!S.email || !e.service || !e.template || !e.key) { log('E-mail não configurado no site.'); return; }
+    const items = ['Teste da verificação automática do Radar Cripto (a correr no GitHub, sem browser).', `Fonte de preços: ${SRC}.`, ...rows.slice(0, 6).map(r => `${sym(r.id)}: ${price(r.cur)} · ${r.lab[0]} (${r.score > 0 ? '+' : ''}${r.score}) · ${r.act}`)];
+    const body = { service_id: e.service, template_id: e.template, user_id: e.key, template_params: { to_email: S.email, email: S.email, user_email: S.email, to: S.email, recipient: S.email, reply_to: S.email, subject: 'Radar Cripto: teste da verificação automática', message: items.join('\n\n'), html: '<div style="font-family:Arial,sans-serif"><h2>Radar Cripto</h2><ul>' + items.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul></div>' } };
+    if (EJS_PRIVATE) body.accessToken = EJS_PRIVATE;
+    const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    log('EmailJS respondeu:', r.status, (await r.text()).slice(0, 200), EJS_PRIVATE ? '(com chave privada)' : '(sem chave privada)');
+    return;
+  }
   /* 4. alertas */
   const ev = []; let changed = false;
   const mark = k => { ST.sent[k] = NOW; changed = true; }, seen = k => ST.sent[k];

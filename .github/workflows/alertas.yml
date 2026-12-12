@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
+    inputs:
+      modo:
+        description: 'normal = verificação habitual; teste = verifica sem enviar nem gravar; email = envia um e-mail de teste'
+        type: choice
+        options: [normal, teste, email]
+        default: normal
 
 permissions:
   contents: write
@@ -26,6 +32,7 @@ jobs:
         env:
           SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
           EMAILJS_PRIVATE_KEY: ${{ secrets.EMAILJS_PRIVATE_KEY }}
+          MODE: ${{ inputs.modo || 'normal' }}
       - name: Manter o agendamento ativo
         run: |
           last=$(git log -1 --format=%ct); now=$(date +%s)
