@@ -246,9 +246,13 @@ details.cfg summary{cursor:pointer;font-size:14px;font-weight:600;min-height:30p
 <p class="dim" style="font-size:13px;margin:0">Os alertas funcionam enquanto esta página estiver aberta num browser (computador, tablet ou telemóvel).</p></div>
 </div>
 <div class="pan">
+<div class="ph"><h2>Sincronização entre dispositivos</h2><span id="syS" style="font-size:12px"></span></div>
+<div class="box" id="syBox"></div>
+</div>
+<div class="pan">
 <div class="ph"><h2>Os teus dados</h2></div>
 <div class="box">
-<p class="mut" style="margin:0;font-size:13px">Definições, posições, alertas de preço e histórico ficam guardados neste browser. Faz uma cópia de segurança ou passa-os para outro dispositivo.</p>
+<p class="mut" style="margin:0;font-size:13px">Cópia de segurança manual das definições, posições, alertas, simulador e desempenho.</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="exp">Exportar dados</button><button id="impB">Importar dados</button><input type="file" id="impF" accept=".json,application/json" hidden></div>
 <div id="impBox" hidden><label for="impT">Ou cola aqui os dados copiados da versão anterior</label><textarea id="impT" placeholder='{"S":{…},"ST":{…},"POS":[…]}'></textarea><div style="display:flex;gap:8px;margin-top:8px"><button id="impGo" class="pri">Importar</button><button id="impX">Cancelar</button></div></div>
 <div id="impMsg" style="font-size:13px"></div>
@@ -388,14 +392,15 @@ const C20='#f5b041',C50='#a78bfa',CBB='#5b8cff',KEY='radar-cripto-v1';
 
 let S={capital:1000,cur:'EUR',fx:1.08,profile:'mod',horizon:'30',coins:['bitcoin','ethereum','solana','binancecoin','ripple','chainlink'],email:'',alertsOn:false,notify:false,aSig:true,aPos:true,aMove:true,move:8,rules:[],tick:5,ctype:'candle',ov:{e20:true,e50:true,bb:true,lv:true,vol:true},second:'ethereum',ejs:{service:'',template:'',key:''},ccKey:'',custom:[],daily:{on:false,time:'08:00'},fsTF:'30d'};
 let ST={last:{},sent:{},log:[],perf:[],sim:null,dailyDate:''},POS=[];
+const DEF_S=JSON.parse(JSON.stringify(S));let LU=0;
 let G=null,MK={},K={},A={},PL=null,sel='bitcoin',regime={k:'side',v:0},shown={},pend={},hov=[null,null],GEO=[null,null];
 let ws=null,wsOpen=false,wsTry=0,wsT=null,pollT=null,lastData=0,dirty=false,curView='terminal',unread=0;
-function load(){try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(l)applyData(l)}catch(e){}}
+function load(){try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(l){applyData(l);LU=l._u||0}}catch(e){}}
 function addCustom(sy){sy=String(sy||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!sy)return null;const ex=COINS.find(c=>c[1]===sy);if(ex)return ex[0];const id='x-'+sy.toLowerCase();COINS.push([id,sy,sy]);CN[id]={sym:sy,name:sy};BS[sy+'USDT']=id;return id}
 function applyData(l){if(l.S&&Array.isArray(l.S.custom))l.S.custom.forEach(addCustom);if(l.S)S={...S,...l.S,ov:{...S.ov,...(l.S.ov||{})},ejs:{...S.ejs,...(l.S.ejs||{})}};if(l.ST)ST={...ST,...l.ST};if(Array.isArray(l.POS))POS=l.POS;
   if(![1,2,5,10,30].includes(+S.tick))S.tick=5;if(!Array.isArray(S.custom))S.custom=[];if(!S.daily)S.daily={on:false,time:'08:00'};if(!Array.isArray(ST.perf))ST.perf=[];S.coins=(S.coins||[]).filter(c=>CN[c]);if(!S.coins.length)S.coins=['bitcoin'];if(!CN[S.second])S.second='ethereum';if(!Array.isArray(S.rules))S.rules=[];}
 load();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,ST,POS}))}catch(e){}};
+const save=()=>{LU=Date.now();try{localStorage.setItem(KEY,JSON.stringify({S,ST,POS,_u:LU}))}catch(e){}if(typeof schedulePush==='function')schedulePush()};
 let sT=null;const saveS=()=>{clearTimeout(sT);sT=setTimeout(save,300)};const saveST=saveS;
 
 /* formatting */
@@ -718,6 +723,59 @@ $('#aDaily').addEventListener('change',e=>{S.daily.on=e.target.checked;saveS();i
 $('#aDailyT').addEventListener('change',e=>{if(e.target.value){S.daily.time=e.target.value;saveS()}});
 $('#dailyNow').onclick=()=>mail(`Radar Cripto: resumo de ${new Date().toLocaleDateString('pt-PT')}`,dailyItems(),true);
 
+/* sync between devices (encrypted secret gist) */
+const SKEY='radar-cripto-sync',BKEY='radar-cripto-backup',GH='https://api.github.com',GFILE='radar-cripto.json',GDESC='radar-cripto-sync';
+let SY={tok:'',gist:'',base:0,at:0,err:''};try{SY={...SY,...JSON.parse(localStorage.getItem(SKEY)||'{}')}}catch(e){}
+const saveSY=()=>{try{localStorage.setItem(SKEY,JSON.stringify({tok:SY.tok,gist:SY.gist,base:SY.base}))}catch(e){}};
+async function gh(path,opt={}){const r=await fetch(GH+path,{...opt,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+SY.tok,...(opt.body?{'Content-Type':'application/json'}:{})}});if(r.status===401||r.status===403)throw new Error(r.status===401?'token':'acesso');if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)},ub64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+let CK=null,CKt='';
+async function ckey(){if(CK&&CKt===SY.tok)return CK;const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(SY.tok),'PBKDF2',false,['deriveKey']);CK=await crypto.subtle.deriveKey({name:'PBKDF2',salt:new TextEncoder().encode('radar-cripto-sync-v1'),iterations:150000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);CKt=SY.tok;return CK}
+async function encData(){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await ckey(),new TextEncoder().encode(JSON.stringify({S,ST,POS,_u:LU}))));return JSON.stringify({v:1,u:LU,iv:b64(iv),ct:b64(ct)})}
+async function decData(txt){const o=JSON.parse(txt);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(o.iv)},await ckey(),ub64(o.ct));return JSON.parse(new TextDecoder().decode(pt))}
+async function remoteGet(){
+  if(!SY.gist){const l=await gh('/gists?per_page=100');const g=l.find(x=>x.description===GDESC&&x.files&&x.files[GFILE]);if(!g)return null;SY.gist=g.id;saveSY()}
+  let g;try{g=await gh('/gists/'+SY.gist)}catch(e){if(/404/.test(e.message)){SY.gist='';saveSY();return remoteGet()}throw e}
+  const f=g.files&&g.files[GFILE];if(!f)return null;let txt=f.content;if(f.truncated)txt=await(await fetch(f.raw_url,{cache:'no-store'})).text();return decData(txt)}
+async function remotePut(){const content=await encData(),files={[GFILE]:{content}};
+  if(SY.gist)await gh('/gists/'+SY.gist,{method:'PATCH',body:JSON.stringify({files})});
+  else{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:GDESC,public:false,files})});SY.gist=g.id}
+  SY.base=LU;saveSY()}
+function mergeData(l,r){const byId=(a,b)=>{const m=new Map();(b||[]).forEach(x=>m.set(x.id,x));(a||[]).forEach(x=>m.set(x.id,x));return[...m.values()]};
+  const o={S:{...(r.S||{}),...(l.S||{})},POS:byId(l.POS,r.POS),ST:{...(r.ST||{}),...(l.ST||{})}};
+  o.S.rules=byId(l.S?.rules,r.S?.rules);o.S.custom=[...new Set([...(r.S?.custom||[]),...(l.S?.custom||[])])];
+  o.ST.log=[...new Map([...(r.ST?.log||[]),...(l.ST?.log||[])].map(x=>[x.t+'|'+x.m,x])).values()].sort((a,b)=>b.t-a.t).slice(0,40);
+  o.ST.perf=byId(l.ST?.perf,r.ST?.perf).sort((a,b)=>b.t-a.t).slice(0,300);o.ST.sent={...(r.ST?.sent||{}),...(l.ST?.sent||{})};return o}
+function applyState(d,u,msg){S=JSON.parse(JSON.stringify(DEF_S));POS=[];ST={last:{},sent:{},log:[],perf:[],sim:null,dailyDate:''};applyData(JSON.parse(JSON.stringify(d)));LU=u;try{localStorage.setItem(KEY,JSON.stringify({S,ST,POS,_u:LU}))}catch(e){}syncControls();if(typeof resub==='function'&&lastData)resub();else rer();if(msg)toast(msg)}
+let syncing=false,pushT=null;
+function schedulePush(){if(!SY.tok)return;clearTimeout(pushT);pushT=setTimeout(()=>syncNow(),3000)}
+async function syncNow(mode){if(!SY.tok||syncing)return;syncing=true;renderSync('busy');
+  try{const d=await remoteGet();
+    if(!d){await remotePut()}
+    else if(mode==='connect'){const cur=localStorage.getItem(KEY);if(cur&&LU)try{localStorage.setItem(BKEY,cur)}catch(e){}applyState(d,d._u||Date.now(),'Dados sincronizados a partir da tua conta.');SY.base=LU;saveSY()}
+    else if(mode==='push'){await remotePut()}
+    else{const ru=d._u||0;if(ru>SY.base){if(LU>SY.base){const m=mergeData({S,ST,POS},d);applyState(m,Date.now());await remotePut()}else{applyState(d,ru,'Dados atualizados a partir de outro dispositivo.');SY.base=ru;saveSY()}}else if(LU>SY.base){await remotePut()}}
+    SY.at=Date.now();SY.err=''}
+  catch(e){SY.err=e.message==='token'?'O código de acesso do GitHub é inválido ou expirou.':e.message==='acesso'?'O GitHub recusou o acesso. Confirma que o código tem a permissão "gist".':/Failed to fetch|NetworkError/.test(e.message)?'Sem ligação à internet. Volto a tentar.':(e.name==='OperationError'?'Não consegui decifrar os dados da nuvem: foram guardados com outro código de acesso.':'Erro na sincronização: '+e.message)}
+  syncing=false;renderSync()}
+function syncLink(){return location.origin+location.pathname+'#sync='+btoa(SY.tok).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function renderSync(st){const box=$('#syBox'),tag=$('#syS');if(!box)return;
+  if(!SY.tok){tag.innerHTML='<span class="mut">Desligada</span>';box.innerHTML=`<p class="mut" style="margin:0;font-size:13px">Guarda as definições, posições, alertas, simulador e desempenho na tua conta GitHub, cifrados, para teres tudo igual em qualquer browser ou dispositivo.</p>
+<ol class="steps"><li>Abre <a href="https://github.com/settings/tokens/new?scopes=gist&description=Radar%20Cripto" target="_blank" rel="noopener">este endereço do GitHub</a> (com a tua conta iniciada).</li><li>Em <b>Expiration</b> escolhe <b>No expiration</b>. Confirma que só a opção <b>gist</b> está marcada e carrega em <b>Generate token</b>.</li><li>Copia o código que aparece (começa por <code>ghp_</code>) e cola-o aqui.</li></ol>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="syTok" placeholder="ghp_…" autocomplete="off" style="flex:1;min-width:200px"><button id="syGo" class="pri">Ligar sincronização</button></div><div id="syMsg" style="font-size:13px"></div>`;return}
+  tag.innerHTML=st==='busy'?'<span class="mut">A sincronizar…</span>':SY.err?'<span class="dn">Com erro</span>':`<span class="up">Ligada${SY.at?' · '+hms(SY.at):''}</span>`;
+  box.innerHTML=`${SY.err?`<p class="dn" style="margin:0;font-size:13px">${esc(SY.err)}</p>`:'<p class="mut" style="margin:0;font-size:13px">Tudo o que alteras é guardado na tua conta GitHub (cifrado) e aparece nos outros dispositivos em menos de um minuto.</p>'}
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="syNow">Sincronizar agora</button><button id="syLink">Copiar link para outro dispositivo</button><button id="syOff" class="x">Desligar neste browser</button>${localStorage.getItem(BKEY)?'<button id="syBack" class="x">Repor os dados que este browser tinha antes</button>':''}</div>
+<p class="dim" style="margin:0;font-size:12px">Abre o link uma vez em cada browser ou dispositivo (telemóvel, outro computador). Guarda-o só para ti: quem o tiver acede aos teus dados do radar.</p><div id="syMsg" style="font-size:13px"></div>`}
+$('#v-alertas').addEventListener('click',async e=>{const t=e.target;if(!t.id)return;
+  if(t.id==='syGo'){const tok=$('#syTok').value.trim();if(!/^(ghp_|github_pat_|gho_)/.test(tok)){$('#syMsg').innerHTML='<span class="dn">O código deve começar por ghp_ (ou github_pat_).</span>';return}SY={tok,gist:'',base:0,at:0,err:''};saveSY();await syncNow('connect');if(SY.err){$('#syMsg').innerHTML=`<span class="dn">${esc(SY.err)}</span>`}else toast('Sincronização ligada.')}
+  if(t.id==='syNow')syncNow();
+  if(t.id==='syLink'){const l=syncLink();try{await navigator.clipboard.writeText(l);$('#syMsg').innerHTML='<span class="up">Link copiado. Abre-o no outro dispositivo (por exemplo, envia-o para ti por e-mail ou mensagem).</span>'}catch(err){$('#syMsg').innerHTML=`<span class="mut">Copia este link:</span><br><input readonly value="${esc(l)}" onclick="this.select()">`}}
+  if(t.id==='syOff'){SY={tok:'',gist:'',base:0,at:0,err:''};try{localStorage.removeItem(SKEY)}catch(err){}renderSync();toast('Sincronização desligada neste browser. Os dados continuam aqui e na tua conta.')}
+  if(t.id==='syBack'){try{const b=JSON.parse(localStorage.getItem(BKEY));localStorage.removeItem(BKEY);applyState(b,Date.now(),'Dados anteriores repostos.');schedulePush()}catch(err){toast('Não foi possível repor.')}renderSync()}});
+setInterval(()=>{if(SY.tok&&!document.hidden)syncNow()},6e4);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SY.tok)syncNow()});
+
 /* views */
 const VIEWS=['terminal','alertas','noticias','simulador','desempenho','metodologia'];
 function badge(){const b=$('#badge');b.hidden=!unread;b.textContent=unread>9?'9+':unread}
@@ -836,8 +894,9 @@ addEventListener('storage',e=>{if(e.key===KEY){load();syncControls();rer()}});
 
 /* boot */
 if(location.hash.startsWith('#importar=')){try{const b=location.hash.slice(10).replace(/-/g,'+').replace(/_/g,'/');const txt=decodeURIComponent(escape(atob(b+'==='.slice((b.length+3)%4))));const before=POS.length;doImport(txt);const n=POS.length-before;setTimeout(()=>toast(n>0?`${n} ${n>1?'posições adicionadas':'posição adicionada'} a "As minhas posições".`:'Essas posições já estavam no radar.'),800)}catch(e){setTimeout(()=>toast('O link de importação não é válido.'),800)}history.replaceState(null,'',location.pathname+location.search+'#terminal')}
-syncControls();route();setLive('','A ligar à Binance…');scheduleFrame();schedulePoll();
-(async()=>{connectWS();await pollTicker();await loadKlines(true);compute();loadGlobal();loadGlobalNews();
+if(location.hash.startsWith('#sync=')){try{const b=location.hash.slice(6).replace(/-/g,'+').replace(/_/g,'/');const tok=atob(b+'==='.slice((b.length+3)%4));if(/^(ghp_|github_pat_|gho_)/.test(tok)&&tok!==SY.tok){SY={tok,gist:'',base:0,at:0,err:''};saveSY();SY._connect=true}}catch(e){}history.replaceState(null,'',location.pathname+location.search+'#terminal')}
+syncControls();route();renderSync();setLive('','A ligar à Binance…');scheduleFrame();schedulePoll();
+(async()=>{if(SY.tok){await Promise.race([syncNow(SY._connect?'connect':undefined),sleep(8000)]);delete SY._connect}connectWS();await pollTicker();await loadKlines(true);compute();loadGlobal();loadGlobalNews();
   setInterval(()=>{loadKlines();loadPerfK()},12e4);loadPerfK();setInterval(loadGlobal,3e5);setInterval(loadGlobalNews,6e5);})();
 }
 </script>
